@@ -1,0 +1,129 @@
+/* Corridor Quest · ZBZGames™ original. A first-person maze: walk the glowing corridors, pick up crystals and find the portal before the clock runs out. */
+ZBZ.register({ start(api) {
+  const { ctx, w, h } = api.canvas();
+  const keys = {};
+  let map = [], seen = [], N = 0, px = 1.5, py = 1.5, pa = 0, level = 0, timeLeft = 70, gems = [], goal = { x: 1.5, y: 1.5 }, lock = false, t = 0, found = 0, walk = 0, stick = null, flash = 0;
+  const open = (x, y) => y >= 0 && x >= 0 && y < N && x < N && map[y][x] === 0;
+  function build() {
+    const cells = Math.min(4 + level, 9); N = cells * 2 + 1;
+    map = Array.from({ length: N }, () => Array(N).fill(1));
+    seen = Array.from({ length: N }, () => Array(N).fill(false));
+    const st = [[0, 0]], done = new Set(['0,0']); map[1][1] = 0;
+    while (st.length) {
+      const [cx, cy] = st[st.length - 1];
+      const opts = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => { const nx = cx + dx, ny = cy + dy; return nx >= 0 && ny >= 0 && nx < cells && ny < cells && !done.has(nx + ',' + ny); });
+      if (!opts.length) { st.pop(); continue; }
+      const [dx, dy] = api.pick(opts), nx = cx + dx, ny = cy + dy;
+      map[cy * 2 + 1 + dy][cx * 2 + 1 + dx] = 0; map[ny * 2 + 1][nx * 2 + 1] = 0; done.add(nx + ',' + ny); st.push([nx, ny]);
+    }
+    // open a few extra doorways so there is more than one way round
+    for (let i = 0; i < cells; i++) { const a = 2 + 2 * Math.floor(Math.random() * (cells - 1)), b = 1 + 2 * Math.floor(Math.random() * cells); if (Math.random() < .5) map[b][a] = 0; else map[a][b] = 0; }
+    // the portal sits in the cell farthest from the start
+    const dist = Array.from({ length: N }, () => Array(N).fill(-1)); dist[1][1] = 0; const q = [[1, 1]]; let far = [1, 1];
+    while (q.length) { const [x, y] = q.shift(); if (dist[y][x] > dist[far[1]][far[0]] && x % 2 && y % 2) far = [x, y]; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (open(x + dx, y + dy) && dist[y + dy][x + dx] < 0) { dist[y + dy][x + dx] = dist[y][x] + 1; q.push([x + dx, y + dy]); } }
+    goal = { x: far[0] + .5, y: far[1] + .5 };
+    gems = [];
+    const spots = []; for (let y = 1; y < N; y += 2) for (let x = 1; x < N; x += 2) if ((x > 1 || y > 1) && (x !== far[0] || y !== far[1])) spots.push([x, y]);
+    for (let i = 0; i < Math.min(spots.length, 3 + level); i++) { const k = Math.floor(Math.random() * spots.length), [x, y] = spots.splice(k, 1)[0]; gems.push({ x: x + .5, y: y + .5, got: false }); }
+    px = 1.5; py = 1.5; pa = open(2, 1) ? 0 : Math.PI / 2; lock = false;
+  }
+  api.on(window, 'keydown', e => { keys[e.key] = true; if (e.key.startsWith('Arrow') || e.key === ' ') e.preventDefault(); });
+  api.on(window, 'keyup', e => { keys[e.key] = false; });
+  api.on(window, 'blur', () => { stick = null; for (const k in keys) keys[k] = false; });
+  const at = e => { const r = api.stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  api.on(api.stage, 'pointerdown', e => { const [x, y] = at(e); stick = { x0: x, y0: y, x, y }; });
+  api.on(api.stage, 'pointermove', e => { if (stick) { const [x, y] = at(e); stick.x = x; stick.y = y; } });
+  api.on(window, 'pointerup', () => { stick = null; }); api.on(window, 'pointercancel', () => { stick = null; });
+  api.probe = () => ({ px, py, pa, N, map, goal, level, lock, timeLeft, found, gems: gems.filter(g => !g.got).length });
+  build();
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  api.loop(dt => {
+    const W = w(), H = h(); t += dt; flash = Math.max(0, flash - dt * 2.5);
+    if (!lock) {
+      timeLeft -= dt;
+      let fwd = 0, turn = 0, side = 0;
+      if (keys.ArrowUp || keys.w || keys.W) fwd += 1; if (keys.ArrowDown || keys.s || keys.S) fwd -= 1;
+      if (keys.ArrowLeft || keys.a || keys.A) turn -= 1; if (keys.ArrowRight || keys.d || keys.D) turn += 1;
+      if (keys.q || keys.Q) side -= 1; if (keys.e || keys.E) side += 1;
+      if (stick) { fwd += clamp((stick.y0 - stick.y) / 46, -1, 1); turn += clamp((stick.x - stick.x0) / 52, -1, 1); }
+      fwd = clamp(fwd, -1, 1); turn = clamp(turn, -1, 1);
+      pa += turn * 2.5 * dt;
+      const sp = 2.5 * dt, mx = (Math.cos(pa) * fwd - Math.sin(pa) * side) * sp, my = (Math.sin(pa) * fwd + Math.cos(pa) * side) * sp, R = .22;
+      const free = (x, y) => open(Math.floor(x - R), Math.floor(y - R)) && open(Math.floor(x + R), Math.floor(y - R)) && open(Math.floor(x - R), Math.floor(y + R)) && open(Math.floor(x + R), Math.floor(y + R));
+      if (free(px + mx, py)) px += mx; if (free(px, py + my)) py += my;
+      if (fwd || side) walk += dt * 9;
+      const cx = Math.floor(px), cy = Math.floor(py);
+      for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++) if (y >= 0 && x >= 0 && y < N && x < N) seen[y][x] = true;
+      for (const g of gems) if (!g.got && Math.hypot(g.x - px, g.y - py) < .45) { g.got = true; found++; api.add(5); api.sfx('star'); flash = .5; api.fx.text(W / 2, H * .42, 'Crystal +5', '#56e0ff', 22); }
+      if (Math.hypot(goal.x - px, goal.y - py) < .5) {
+        lock = true; const pts = 30 + level * 10; api.add(pts); api.sfx('win'); api.fx.burst(W / 2, H / 2, '#3ddc84', 26); api.fx.text(W / 2, H * .4, 'Portal found! +' + pts, '#3ddc84', 24);
+        api.after(1100, () => { level++; timeLeft += 22 + Math.min(4 + level, 9) * 5; build(); });
+      } else if (timeLeft <= 0) { lock = true; api.end(`You cleared ${level} maze${level === 1 ? '' : 's'} and found ${found} crystal${found === 1 ? '' : 's'}. Watch the arrow: it points at the portal.`); return; }
+    }
+    // ---- the view ----
+    const dark = api.c.dark, HZ = H / 2 + Math.sin(walk) * 3, hue = (api.hue + level * 37) % 360;
+    const sky = ctx.createLinearGradient(0, 0, 0, HZ); sky.addColorStop(0, dark ? '#03040c' : '#9aa6e8'); sky.addColorStop(1, dark ? `hsl(${hue},60%,16%)` : `hsl(${hue},70%,86%)`);
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, HZ + 1);
+    const fl = ctx.createLinearGradient(0, HZ, 0, H); fl.addColorStop(0, dark ? `hsl(${hue},50%,10%)` : `hsl(${hue},40%,78%)`); fl.addColorStop(1, dark ? `hsl(${hue},45%,24%)` : `hsl(${hue},45%,58%)`);
+    ctx.fillStyle = fl; ctx.fillRect(0, HZ, W, H - HZ);
+    const dx = Math.cos(pa), dy = Math.sin(pa), plx = -dy * .7, ply = dx * .7, step = W > 900 ? 3 : 2, zbuf = [];
+    const fog = dark ? '3,4,12' : '200,206,240';
+    for (let sx = 0; sx < W; sx += step) {
+      const cam = 2 * sx / W - 1, rx = dx + plx * cam, ry = dy + ply * cam;
+      let mx = Math.floor(px), my = Math.floor(py);
+      const ddx = Math.abs(1 / (rx || 1e-9)), ddy = Math.abs(1 / (ry || 1e-9)), sxs = rx < 0 ? -1 : 1, sys = ry < 0 ? -1 : 1;
+      let sdx = (rx < 0 ? px - mx : mx + 1 - px) * ddx, sdy = (ry < 0 ? py - my : my + 1 - py) * ddy, side = 0, guard = 0;
+      while (guard++ < 64) { if (sdx < sdy) { sdx += ddx; mx += sxs; side = 0; } else { sdy += ddy; my += sys; side = 1; } if (!open(mx, my)) break; }
+      const d = Math.max(.05, side ? sdy - ddy : sdx - ddx); zbuf.push(d);
+      const hgt = H / d * .82, top = HZ - hgt / 2;
+      let wx = side ? px + d * rx : py + d * ry; wx -= Math.floor(wx);
+      const edge = wx < .035 || wx > .965, lum = (side ? 40 : 54) - (edge ? 14 : 0);
+      ctx.fillStyle = `hsl(${hue},${dark ? 62 : 55}%,${dark ? lum : lum + 16}%)`; ctx.fillRect(sx, top, step, hgt);
+      ctx.fillStyle = `hsla(${(hue + 150) % 360},95%,${68 + Math.sin(t * 2 + mx + my) * 8}%,.9)`; ctx.fillRect(sx, HZ - hgt * .32, step, Math.max(1, hgt * .03));
+      ctx.fillStyle = `rgba(0,0,0,${dark ? .28 : .16})`; ctx.fillRect(sx, top + hgt * .86, step, hgt * .14);
+      const f = 1 - 1 / (1 + d * d * .045); if (f > .02) { ctx.fillStyle = `rgba(${fog},${f})`; ctx.fillRect(sx, top - 1, step, hgt + 2); }
+    }
+    // crystals and the portal, far to near
+    const inv = 1 / (plx * dy - dx * ply), things = gems.filter(g => !g.got).map(g => ({ x: g.x, y: g.y, k: 0 })).concat([{ x: goal.x, y: goal.y, k: 1 }]);
+    things.forEach(o => { const ox = o.x - px, oy = o.y - py; o.tx = inv * (dy * ox - dx * oy); o.ty = inv * (-ply * ox + plx * oy); });
+    things.sort((a, b) => b.ty - a.ty).forEach(o => {
+      if (o.ty < .15) return;
+      const sx = W / 2 * (1 + o.tx / o.ty), col = Math.floor(sx / step); if (sx < -80 || sx > W + 80) return;
+      if (col >= 0 && col < zbuf.length && zbuf[col] < o.ty - .1) return;
+      const s = H / o.ty * .82, a = Math.min(1, 1.6 / (1 + o.ty * o.ty * .03));
+      ctx.save(); ctx.globalAlpha = a;
+      if (o.k) {
+        const r = s * .3, pul = 1 + Math.sin(t * 4) * .06;
+        const g = ctx.createRadialGradient(sx, HZ, 0, sx, HZ, r * 1.5); g.addColorStop(0, '#ffffff'); g.addColorStop(.35, '#7dffb0'); g.addColorStop(1, 'rgba(61,220,132,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(sx, HZ, r * .8 * pul, r * 1.5 * pul, 0, 0, 7); ctx.fill();
+        ctx.strokeStyle = '#eafff2'; ctx.lineWidth = Math.max(1.5, s * .02); ctx.beginPath(); ctx.ellipse(sx, HZ, r * .5, r * 1.1, 0, t * 2, t * 2 + 4.6); ctx.stroke();
+      } else {
+        const r = s * .09, y = HZ + s * .12 + Math.sin(t * 3 + o.x * 5) * s * .03;
+        ctx.shadowColor = '#56e0ff'; ctx.shadowBlur = 18; ctx.fillStyle = '#9af1ff'; ctx.beginPath(); ctx.moveTo(sx, y - r * 1.5); ctx.lineTo(sx + r, y); ctx.lineTo(sx, y + r * 1.5); ctx.lineTo(sx - r, y); ctx.closePath(); ctx.fill();
+        ctx.shadowBlur = 0; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(sx, y - r * 1.5); ctx.lineTo(sx + r * .35, y); ctx.lineTo(sx, y + r * .4); ctx.lineTo(sx - r, y); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    });
+    if (flash > 0) { ctx.fillStyle = `rgba(86,224,255,${flash * .35})`; ctx.fillRect(0, 0, W, H); }
+    const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(0,0,0,${dark ? .5 : .22})`);
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    // the map of where you have been, with the portal signal
+    const ms = Math.min(120, W * .3), cs = ms / N, ox = W - ms - 12, oy = 12;
+    ctx.fillStyle = dark ? 'rgba(6,8,24,.72)' : 'rgba(255,255,255,.78)'; api.rr(ctx, ox - 6, oy - 6, ms + 12, ms + 12, 10); ctx.fill();
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (seen[y][x]) { ctx.fillStyle = map[y][x] ? `hsl(${hue},55%,${dark ? 42 : 48}%)` : (dark ? 'rgba(255,255,255,.1)' : 'rgba(20,30,90,.08)'); ctx.fillRect(ox + x * cs, oy + y * cs, cs + .5, cs + .5); }
+    if (seen[Math.floor(goal.y)][Math.floor(goal.x)]) { ctx.fillStyle = '#3ddc84'; ctx.beginPath(); ctx.arc(ox + goal.x * cs, oy + goal.y * cs, Math.max(2.5, cs * .45), 0, 7); ctx.fill(); }
+    ctx.save(); ctx.translate(ox + px * cs, oy + py * cs); ctx.rotate(pa); ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.moveTo(5, 0); ctx.lineTo(-4, -3.5); ctx.lineTo(-4, 3.5); ctx.closePath(); ctx.fill(); ctx.restore();
+    // the signal arrow at the top points at the portal
+    const rel = Math.atan2(goal.y - py, goal.x - px) - pa;
+    ctx.save(); ctx.translate(W / 2, 30); ctx.fillStyle = dark ? 'rgba(6,8,24,.6)' : 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(0, 0, 17, 0, 7); ctx.fill();
+    ctx.rotate(rel + Math.PI); ctx.fillStyle = '#3ddc84'; ctx.beginPath(); ctx.moveTo(0, 11); ctx.lineTo(-6, -6); ctx.lineTo(0, -2); ctx.lineTo(6, -6); ctx.closePath(); ctx.fill(); ctx.restore();
+    // clock and counts
+    const bw = Math.min(150, W * .34), frac = clamp(timeLeft / 70, 0, 1);
+    ctx.fillStyle = dark ? 'rgba(6,8,24,.6)' : 'rgba(255,255,255,.7)'; api.rr(ctx, 10, 10, bw + 8, 46, 10); ctx.fill();
+    ctx.fillStyle = api.c.line; api.rr(ctx, 14, 16, bw, 9, 4.5); ctx.fill();
+    ctx.fillStyle = timeLeft > 12 ? '#56e0ff' : '#ff5470'; api.rr(ctx, 14, 16, bw * frac, 9, 4.5); ctx.fill();
+    ctx.font = '700 15px Rajdhani,sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = api.c.ink;
+    ctx.fillText(`Maze ${level + 1}   ◆ ${found}   ${Math.max(0, Math.ceil(timeLeft))}s`, 14, 42);
+    if (stick) { ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(stick.x0, stick.y0, 40, 0, 7); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.arc(stick.x0 + clamp(stick.x - stick.x0, -40, 40), stick.y0 + clamp(stick.y - stick.y0, -40, 40), 16, 0, 7); ctx.fill(); }
+  });
+} });
