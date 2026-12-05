@@ -6,7 +6,7 @@ ZBZ.register({ start(api) {
   const view = (d, W, H) => { const s = .12 / d.d, k = .3 + .7 * Math.min(1, s), U = Math.min(W, H); return { x: W / 2 + (d.x + Math.sin(t * d.wf + d.ph) * d.wa) * W * .46 * k, y: H * .44 + (d.y + Math.cos(t * d.wf * .8 + d.ph) * d.wa * .5) * H * .34 * k, r: Math.max(9, U * .17 * Math.min(1.25, s)) }; };
   function fire(x, y) {
     if (over) return; const W = w(), H = h(); shots++; kick = 1; api.note(880, .05, .04);
-    let best = null; for (const d of drones) { if (d.dead) continue; const v = view(d, W, H); if (Math.hypot(v.x - x, v.y - y) <= Math.max(26, v.r * 1.15) && (!best || d.d < best.d)) best = d; }
+    let best = null, bq = 1e9; for (const d of drones) { if (d.dead) continue; const v = view(d, W, H), q = Math.hypot(v.x - x, v.y - y) / Math.max(26, v.r * 1.15); if (q <= 1 && q < bq) { bq = q; best = d; } }   // the drone nearest the crosshair, so a medic drifting past cannot soak up a good shot
     beam = { x, y, a: 1, hit: !!best };
     if (!best) { streak = 0; return; }
     best.dead = true; const v = view(best, W, H);
