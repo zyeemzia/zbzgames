@@ -15,7 +15,8 @@ ZBZ.register({ start(api) {
       top -= gap;
       const pw = Math.max(54, 92 - high * .09), r = Math.random();
       const kind = high > 12 && r < Math.min(.3, .08 + high / 900) ? 'move' : high > 25 && r > 1 - Math.min(.22, high / 1200) ? 'crumble' : 'plain';
-      const p = { x: api.rand(pw / 2 + 6, Math.max(pw / 2 + 7, W - pw / 2 - 6)), y: top, w: pw, kind, dx: kind === 'move' ? api.pick([-1, 1]) * api.rand(50, 110) : 0 };
+      const lo = pw / 2 + 6, hi = Math.max(pw / 2 + 7, W - pw / 2 - 6), near = plats[plats.length - 1].x;   // never further sideways than one jump can cover
+      const p = { x: api.rand(Math.max(lo, Math.min(hi - 1, near - 300)), Math.min(hi, Math.max(lo + 1, near + 300))), y: top, w: pw, kind, dx: kind === 'move' ? api.pick([-1, 1]) * api.rand(50, 110) : 0 };
       if (kind === 'plain' && Math.random() < .09) p.spring = true;
       else if (Math.random() < .14) p.star = true;
       plats.push(p);
