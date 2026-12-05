@@ -4,9 +4,9 @@ ZBZ.register({ start(api) {
   const SHOTS = 10, keys = {};
   let ax = 0, ay = 0, shot = 0, wind = 0, dist = 1, tx = 0, tphase = 0, flight = null, stuck = [], over = false, t = 0, total = 0, last = '', pull = 0, aiming = false, lastPts = -1;
   // where things are, in units of the smaller screen side, centred on the middle of the view
-  const target = () => ({ x: tx + (shot >= 4 ? Math.sin(tphase) * Math.min(.22, .08 + shot * .015) : 0), y: -.06, r: .2 / dist });
-  const drift = () => ({ x: wind * .028 * dist, y: .035 * dist * dist });      // the wind pushes sideways and the arrow sinks with distance
-  function setup() { dist = 1 + shot * .16; wind = shot < 1 ? 0 : Math.round(api.rand(-5, 5)); tx = shot < 2 ? 0 : api.rand(-.18, .18); stuck = []; }
+  const target = () => ({ x: tx + (shot >= 4 ? Math.sin(tphase) * Math.min(.16, .07 + shot * .012) : 0), y: -.06, r: .2 / dist });
+  const drift = () => ({ x: wind * .018 * dist, y: .035 * dist * dist });      // the wind pushes sideways and the arrow sinks with distance
+  function setup() { dist = 1 + shot * .16; wind = shot < 1 ? 0 : Math.round(api.rand(-5, 5)); tx = shot < 2 ? 0 : api.rand(-.12, .12); stuck = []; }
   setup();
   function loose() {
     if (over || flight || shot >= SHOTS) return; const d = drift(), sway = { x: Math.sin(t * 1.7) * .012, y: Math.cos(t * 2.3) * .012 };
