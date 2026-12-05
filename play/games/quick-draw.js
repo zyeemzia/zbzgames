@@ -12,7 +12,7 @@ ZBZ.register({ start(api) {
     // The clock is the engine's, so a pause never counts as reaction time.
     // An early tap retires this light, so it cannot turn green over the "Too early" screen.
     const mine = ++armed;
-    api.after(api.rand(1200, 3600), () => { if (mine !== armed || state !== 'wait') return; state = 'go'; goAt = api.time(); pad.className = 'qd-pad go'; pad.innerHTML = '<b>TAP!</b>'; });
+    api.after(api.rand(1200, 3600), () => { if (mine !== armed || state !== 'wait') return; state = 'go'; goAt = api.time(); pad.className = 'qd-pad now'; pad.innerHTML = '<b>TAP!</b>'; });
   }
   function hit() {
     if (state === 'wait') {

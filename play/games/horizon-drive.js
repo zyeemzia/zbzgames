@@ -35,17 +35,18 @@ ZBZ.register({ start(api) {
       if (keys.ArrowLeft || keys.a || keys.A) steer -= 1; if (keys.ArrowRight || keys.d || keys.D) steer += 1;
       if (hold !== null) steer += Math.max(-1, Math.min(1, (hold - W / 2) / (W * .22)));
       steer = Math.max(-1, Math.min(1, steer));
-      x += steer * 1.9 * dt - cv * (v / 340) * .85 * dt; x = Math.max(-1.5, Math.min(1.5, x));
+      x += steer * 1.9 * dt - cv * (v / 340) * .5 * dt; x = Math.max(-1.5, Math.min(1.5, x));
       tilt += (steer * .09 - tilt) * Math.min(1, dt * 9);
       const off = Math.abs(x) > 1.02; if (off) { pace = Math.max(.5, pace - dt * 1.4); if (Math.random() < dt * 14) api.fx.shake(3); }
       pos += v * dt; head += cv * v * dt * .0016;
       // traffic and energy cells ahead
-      if (pos + 600 > nextCar) { cars.push({ z: nextCar + 600, lane: api.pick(LANES), v: .3, hue: api.pick([20, 50, 140, 200, 280, 330]) }); nextCar += v * .7 * Math.max(.72, 1.15 - t * .006) + api.rand(0, v * .3); }      // one car to a row, all at one pace, so there is always a way past
+      if (pos + 600 > nextCar) { cars.push({ z: nextCar + 600, lane: api.pick(LANES), v: .3, hue: api.pick([20, 50, 140, 200, 280, 330]) }); const vf = v / pace; nextCar += vf * .7 * Math.max(.8, 1.15 - t * .006) + api.rand(0, vf * .3); }      // one car to a row, all at one pace, so there is always a way past
       if (pos + 600 > nextCell) { cells.push({ z: nextCell + 600, lane: api.pick(LANES) }); nextCell += api.rand(140, 300); }
       for (const c of cars) c.z += v * c.v * dt;
       for (const c of cars) {
         const zr = (c.z - pos) / ZS;
-        if (!c.hit && Math.abs(zr - PZ) < .16 && Math.abs(c.lane - x) < .37 && safe <= 0) {
+        if (!c.seen && zr <= PZ + .16) c.seen = 1;   // judged once, as the car is reached, so no frame rate can skip it
+        if (c.seen === 1 && (c.seen = 2) && Math.abs(c.lane - x) < .37 && safe <= 0) {
           c.hit = true; lives--; pace = .35; safe = 1.6; api.sfx('bad'); api.fx.shake(12); api.fx.burst(W / 2, H - 70, '#ff9f43', 24, 260);
           if (lives <= 0) { over = true; api.after(650, () => api.end(`You drove ${Math.round(pos / 10)} metres and passed ${passed} car${passed === 1 ? '' : 's'}. Ease off the edge on the bends.`)); }
         } else if (!c.hit && !c.past && zr < PZ - .2) { c.past = true; passed++; bonus += 2; api.note(660, .05, .03); }

@@ -20,7 +20,7 @@ ZBZ.register({ start(api) {
   function paint() {
     const can = sel >= 0 ? targets(sel) : [];
     cells.forEach((el, i) => {
-      el.className = 'sw-c' + (b[i] === ME ? ' me' : b[i] === BOT ? ' bot' : b[i] === HOLE ? ' hole' : '') + (i === sel ? ' sel' : '') + (can.includes(i) ? (dist(sel, i) === 1 ? ' near' : ' far') : '') + (i === last ? ' last' : '');
+      el.className = 'sw-c' + (b[i] === ME ? ' mine' : b[i] === BOT ? ' bot' : b[i] === HOLE ? ' hole' : '') + (i === sel ? ' sel' : '') + (can.includes(i) ? (dist(sel, i) === 1 ? ' near' : ' far') : '') + (i === last ? ' last' : '');
       el.disabled = b[i] === HOLE;
     });
     aEl.textContent = count(ME); bEl.textContent = count(BOT);

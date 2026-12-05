@@ -21,7 +21,7 @@ ZBZ.register({ start(api) {
     cells.forEach((c, i) => {
       c.classList.toggle('hole', holes.has(i)); c.classList.toggle('can', can.has(i));
       c.textContent = i === at ? '♞' : i === star ? '⭐' : '';
-      c.classList.toggle('me', i === at);
+      c.classList.toggle('mine', i === at);
       c.setAttribute('aria-label', i === at ? 'Knight' : i === star ? 'Star' : holes.has(i) ? 'Pit' : can.has(i) ? 'Free square, in reach' : 'Free square');
     });
     nEl.textContent = stars; hEl.textContent = hops; bEl.textContent = best;

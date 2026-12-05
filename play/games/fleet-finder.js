@@ -21,12 +21,12 @@ ZBZ.register({ start(api) {
   const foe = lay(), mine = lay(), shotA = Array(N * N).fill(0), shotB = Array(N * N).fill(0);
   let lock = false, turns = 0, queue = [];
   const wrap = document.createElement('div');
-  wrap.className = 'g-wrap ff-wrap';
-  wrap.innerHTML = `<div class="g-bar"><span class="g-chip">Bot ships <b class="ff-a">${SHIPS.length}</b></span><span class="g-chip">Your ships <b class="ff-b">${SHIPS.length}</b></span></div><p class="g-msg" aria-live="polite">Tap a square to scan the bot's sea</p><div class="ff-sea ff-foe" style="--n:${N}"></div><div class="ff-row"><span class="g-sub">Your sea</span><div class="ff-sea ff-mine" style="--n:${N}"></div></div>`;
+  wrap.className = 'g-wrap fn-wrap';
+  wrap.innerHTML = `<div class="g-bar"><span class="g-chip">Bot ships <b class="fn-a">${SHIPS.length}</b></span><span class="g-chip">Your ships <b class="fn-b">${SHIPS.length}</b></span></div><p class="g-msg" aria-live="polite">Tap a square to scan the bot's sea</p><div class="fn-sea fn-foe" style="--n:${N}"></div><div class="fn-row"><span class="g-sub">Your sea</span><div class="fn-sea fn-mine" style="--n:${N}"></div></div>`;
   api.stage.appendChild(wrap);
-  const foeEl = wrap.querySelector('.ff-foe'), mineEl = wrap.querySelector('.ff-mine'), msg = wrap.querySelector('.g-msg'), aEl = wrap.querySelector('.ff-a'), bEl = wrap.querySelector('.ff-b');
-  foeEl.innerHTML = shotA.map((_, i) => `<button type="button" class="ff-c" data-i="${i}" aria-label="Square ${i % N + 1}, ${Math.floor(i / N) + 1}"></button>`).join('');
-  mineEl.innerHTML = mine.g.map(v => `<i class="ff-m${v ? ' ship' : ''}"></i>`).join('');
+  const foeEl = wrap.querySelector('.fn-foe'), mineEl = wrap.querySelector('.fn-mine'), msg = wrap.querySelector('.g-msg'), aEl = wrap.querySelector('.fn-a'), bEl = wrap.querySelector('.fn-b');
+  foeEl.innerHTML = shotA.map((_, i) => `<button type="button" class="fn-c" data-i="${i}" aria-label="Square ${i % N + 1}, ${Math.floor(i / N) + 1}"></button>`).join('');
+  mineEl.innerHTML = mine.g.map(v => `<i class="fn-m${v ? ' ship' : ''}"></i>`).join('');
   const cells = [...foeEl.children], own = [...mineEl.children];
   const afloat = side => side.ships.filter(s => s.hits < s.cells.length).length;
   function finish(win) {
@@ -58,7 +58,7 @@ ZBZ.register({ start(api) {
     } else { el.classList.add('miss'); api.note(300, .06, .03); msg.textContent = 'Only water there'; }
     lock = true; api.after(620, botTurn);
   }
-  api.on(foeEl, 'click', e => { const c = e.target.closest('.ff-c'); if (c) { press(+c.dataset.i); c.blur(); } });
+  api.on(foeEl, 'click', e => { const c = e.target.closest('.fn-c'); if (c) { press(+c.dataset.i); c.blur(); } });
   api.cursor(() => cells, () => N, i => press(i));
   api.probe = () => ({ N, lock, turns, foe: foe.g.slice(), shot: shotA.slice(), left: afloat(foe), mine: afloat(mine) });
 } });
