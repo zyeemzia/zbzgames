@@ -23,6 +23,8 @@ ZBZ.register({ start(api) {
     const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r;
     trail.push([px, py]); if (trail.length > 22) trail.shift();
     api.bg(ctx, W, H);
+    // deep space: coloured gas clouds and a far planet
+    [[.2, .25, .55, 265], [.85, .6, .6, 200], [.4, .9, .5, 320]].forEach(n => { const ng = ctx.createRadialGradient(n[0] * W, n[1] * H, 0, n[0] * W, n[1] * H, n[2] * Math.max(W, H)); ng.addColorStop(0, `hsla(${n[3]},90%,60%,${api.c.dark ? .2 : .12})`); ng.addColorStop(1, `hsla(${n[3]},90%,60%,0)`); ctx.fillStyle = ng; ctx.fillRect(0, 0, W, H); });
     ctx.fillStyle = api.c.dark ? 'rgba(255,255,255,.5)' : 'rgba(60,70,140,.35)';
     dust.forEach(([x, y, s]) => { ctx.globalAlpha = .3 + .5 * Math.abs(Math.sin(t * (.5 + s) + s * 9)); ctx.fillRect(x * W, y * H, 1 + s * 1.6, 1 + s * 1.6); });
     ctx.globalAlpha = 1;
@@ -33,6 +35,12 @@ ZBZ.register({ start(api) {
     const cg = ctx.createRadialGradient(cx - cr * .3, cy - cr * .3, cr * .1, cx, cy, cr);
     cg.addColorStop(0, '#fff3c4'); cg.addColorStop(.5, '#f0cc74'); cg.addColorStop(1, '#b8862f');
     ctx.shadowColor = '#e2b95c'; ctx.shadowBlur = 34; ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(cx, cy, cr, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+    // the sun's surface boils, and flares lick out of it
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, cr, 0, 7); ctx.clip(); ctx.fillStyle = 'rgba(255,120,40,.3)';
+    for (let i = 0; i < 7; i++) { const aa = i * 2.4 + t * .3, rr = cr * (.25 + .6 * ((i * .37) % 1)); ctx.beginPath(); ctx.arc(cx + Math.cos(aa) * rr, cy + Math.sin(aa) * rr, cr * (.14 + .1 * Math.sin(t * 2 + i)), 0, 7); ctx.fill(); }
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(255,200,110,.5)'; ctx.lineWidth = 2;
+    for (let i = 0; i < 12; i++) { const aa = i * Math.PI / 6 + t * .2, l = cr * (1.12 + .14 * Math.sin(t * 3 + i * 2)); ctx.beginPath(); ctx.moveTo(cx + Math.cos(aa) * cr * 1.04, cy + Math.sin(aa) * cr * 1.04); ctx.lineTo(cx + Math.cos(aa) * l, cy + Math.sin(aa) * l); ctx.stroke(); }
     for (const it of items) {
       it.life -= dt; it.age += dt;
       const x = cx + Math.cos(it.at) * r, y = cy + Math.sin(it.at) * r, s = Math.min(1, it.age * 5);
@@ -55,6 +63,12 @@ ZBZ.register({ start(api) {
     }
     items = items.filter(i => i.life > 0);
     trail.forEach(([x, y], i) => { ctx.fillStyle = `rgba(167,139,250,${i / trail.length * .5})`; ctx.beginPath(); ctx.arc(x, y, 2 + i / 3, 0, 7); ctx.fill(); });
-    ctx.fillStyle = api.c.dark ? '#fff' : '#2b2f6b'; ctx.shadowColor = '#a78bfa'; ctx.shadowBlur = 20; ctx.beginPath(); ctx.arc(px, py, 10, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+    // your planet: lit on the side that faces the sun
+    const pa = Math.atan2(cy - py, cx - px), pg = ctx.createRadialGradient(px + Math.cos(pa) * 5, py + Math.sin(pa) * 5, 1, px, py, 13);
+    pg.addColorStop(0, '#e9fbff'); pg.addColorStop(.45, '#56c8ff'); pg.addColorStop(1, '#1b2a7a');
+    ctx.shadowColor = '#56e0ff'; ctx.shadowBlur = 20; ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(px, py, 13, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.save(); ctx.beginPath(); ctx.arc(px, py, 13, 0, 7); ctx.clip(); ctx.fillStyle = 'rgba(60,200,120,.75)';
+    [[-4, -3, 5], [5, 4, 4], [-6, 7, 3]].forEach(q => { ctx.beginPath(); ctx.arc(px + q[0], py + q[1], q[2], 0, 7); ctx.fill(); }); ctx.restore();
+    ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(px, py, 20, 6, a + Math.PI / 2, 0, 7); ctx.stroke();
   });
 } });

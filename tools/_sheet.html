@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>sheet</title>
+<body style="margin:0;background:#222;display:flex;flex-wrap:wrap;gap:4px;font:11px sans-serif;color:#ccc">
+<script>
+/* contact sheet: ?ids=a,b,c&w=340&h=520&wait=2500  loads each game, presses Play */
+const q = new URLSearchParams(location.search), ids = q.get('ids').split(','), w = +q.get('w') || 340, h = +q.get('h') || 520;
+for (const id of ids) {
+  const d = document.createElement('div'); d.innerHTML = `<div>${id}</div>`;
+  const f = document.createElement('iframe'); f.src = '/play/' + id + '/'; f.style.cssText = `width:${w}px;height:${h}px;border:0`;
+  f.onload = () => setTimeout(() => { try { const dc = f.contentDocument; const b = dc.querySelector('#card button'); if (b) b.click(); setTimeout(() => { const a = dc.querySelector('#arena'); if (a) a.scrollIntoView(); }, 300); } catch (e) { d.firstChild.textContent += ' ' + e; } }, 500);
+  d.appendChild(f); document.body.appendChild(d);
+}
+</script>

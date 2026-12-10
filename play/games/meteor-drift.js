@@ -24,6 +24,13 @@ ZBZ.register({ start(api) {
     gemT -= dt; if (gemT <= 0) { items.push({ x: api.rand(24, Math.max(25, W - 24)), y: -20, kind: 'gem', vy: 150 }); gemT = api.rand(2, 4); }
     shieldT -= dt; if (shieldT <= 0) { if (!shield) items.push({ x: api.rand(24, Math.max(25, W - 24)), y: -20, kind: 'shield', vy: 130 }); shieldT = api.rand(14, 20); }
     api.bg(ctx, W, H);
+    // deep space: coloured gas clouds and a far planet
+    [[.2, .25, .55, 265], [.85, .6, .6, 200], [.4, .9, .5, 320]].forEach(n => { const ng = ctx.createRadialGradient(n[0] * W, n[1] * H, 0, n[0] * W, n[1] * H, n[2] * Math.max(W, H)); ng.addColorStop(0, `hsla(${n[3]},90%,60%,${api.c.dark ? .2 : .12})`); ng.addColorStop(1, `hsla(${n[3]},90%,60%,0)`); ctx.fillStyle = ng; ctx.fillRect(0, 0, W, H); });
+    { const pr = Math.min(W, H) * .16, px = W * .82, py = H * .2 + Math.sin(t * .1) * 4, pg = ctx.createRadialGradient(px - pr * .4, py - pr * .4, pr * .1, px, py, pr);
+      pg.addColorStop(0, '#ffd9a8'); pg.addColorStop(.55, '#d9746a'); pg.addColorStop(1, '#3a1b4f');
+      ctx.globalAlpha = api.c.dark ? .85 : .6; ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(px, py, pr, 0, 7); ctx.fill();
+      ctx.save(); ctx.clip(); ctx.strokeStyle = 'rgba(90,30,60,.35)'; ctx.lineWidth = pr * .12; for (let i = -2; i < 3; i++) { ctx.beginPath(); ctx.ellipse(px, py + i * pr * .36, pr * 1.2, pr * .16, -.25, 0, 7); ctx.stroke(); } ctx.restore();
+      ctx.strokeStyle = 'rgba(255,226,180,.55)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(px, py, pr * 1.7, pr * .34, -.35, .15, Math.PI - .15); ctx.stroke(); ctx.globalAlpha = 1; }
     stars.forEach(([x, y, s]) => {
       ctx.fillStyle = api.c.dark ? `rgba(255,255,255,${.25 + s * .55})` : `rgba(60,70,140,${.15 + s * .3})`;
       ctx.fillRect(x * W, ((y * H + t * (30 + s * 120) * pace) % H), 1 + s * 1.6, 1 + s * 4 * pace);
@@ -50,12 +57,15 @@ ZBZ.register({ start(api) {
     for (const r of rocks) {
       r.x += r.vx * dt; r.y += r.vy * pace * dt; r.rot += r.vr * dt;
       if (r.x < r.r || r.x > W - r.r) r.vx *= -1;
+      // a hot streak behind each falling rock
+      const tl = ctx.createLinearGradient(r.x, r.y, r.x - r.vx * .22, r.y - r.vy * .3); tl.addColorStop(0, 'rgba(255,150,60,.5)'); tl.addColorStop(1, 'rgba(255,150,60,0)');
+      ctx.strokeStyle = tl; ctx.lineWidth = r.r * 1.3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(r.x, r.y); ctx.lineTo(r.x - r.vx * .22, r.y - r.vy * .3); ctx.stroke(); ctx.lineCap = 'butt';
       ctx.save(); ctx.translate(r.x, r.y); ctx.rotate(r.rot);
       const g = ctx.createRadialGradient(-r.r * .3, -r.r * .3, r.r * .1, 0, 0, r.r);
       g.addColorStop(0, `hsl(${r.hue},45%,62%)`); g.addColorStop(1, `hsl(${r.hue},40%,28%)`);
       ctx.fillStyle = g; ctx.beginPath();
       r.shape.forEach((k, i) => { const a = i / r.shape.length * Math.PI * 2; ctx.lineTo(Math.cos(a) * r.r * k, Math.sin(a) * r.r * k); });
-      ctx.closePath(); ctx.fill();
+      ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(255,200,140,.45)'; ctx.lineWidth = 1.5; ctx.stroke();
       ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.arc(r.r * .25, r.r * .15, r.r * .2, 0, 7); ctx.arc(-r.r * .3, r.r * .3, r.r * .12, 0, 7); ctx.fill();
       ctx.restore();
       if (!r.hit && Math.hypot(r.x - sx, r.y - sy) < r.r * .85 + 12) {
@@ -68,11 +78,23 @@ ZBZ.register({ start(api) {
     rocks = rocks.filter(r => !r.hit && r.y < H + 60);
     // the ship
     ctx.save(); ctx.translate(sx, sy); ctx.rotate(Math.max(-.45, Math.min(.45, tilt)));
-    ctx.fillStyle = `rgba(255,${150 + Math.random() * 80},60,.9)`; ctx.beginPath(); ctx.moveTo(-7, 14); ctx.lineTo(0, 26 + Math.random() * 12); ctx.lineTo(7, 14); ctx.closePath(); ctx.fill();
-    const sg = ctx.createLinearGradient(0, -22, 0, 16); sg.addColorStop(0, '#ffffff'); sg.addColorStop(1, api.c.dark ? '#8ea0ff' : '#4b55c9');
-    ctx.fillStyle = sg; ctx.shadowColor = '#a78bfa'; ctx.shadowBlur = 18;
-    ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(16, 14); ctx.lineTo(5, 9); ctx.lineTo(0, 16); ctx.lineTo(-5, 9); ctx.lineTo(-16, 14); ctx.closePath(); ctx.fill();
-    ctx.shadowBlur = 0; ctx.fillStyle = '#56e0ff'; ctx.beginPath(); ctx.ellipse(0, -6, 4, 7, 0, 0, 7); ctx.fill();
+    ctx.scale(1.45, 1.45);
+    // twin engine flames
+    [-6, 6].forEach(ex => { const fl = 12 + Math.random() * 12, fg = ctx.createLinearGradient(0, 13, 0, 13 + fl); fg.addColorStop(0, '#fff7c2'); fg.addColorStop(.4, '#ffb347'); fg.addColorStop(1, 'rgba(255,80,60,0)'); ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(ex - 4, 13); ctx.quadraticCurveTo(ex, 13 + fl * 1.3, ex + 4, 13); ctx.fill(); });
+    ctx.shadowColor = '#a78bfa'; ctx.shadowBlur = 16;
+    // wings
+    const wg = ctx.createLinearGradient(-20, 0, 20, 0); wg.addColorStop(0, '#5b4bd6'); wg.addColorStop(.5, '#a9b6ff'); wg.addColorStop(1, '#5b4bd6');
+    ctx.fillStyle = wg; ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(20, 12); ctx.lineTo(20, 17); ctx.lineTo(6, 12); ctx.lineTo(-6, 12); ctx.lineTo(-20, 17); ctx.lineTo(-20, 12); ctx.closePath(); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#ff5ea8'; ctx.fillRect(-21, 10, 3, 8); ctx.fillRect(18, 10, 3, 8);
+    // body
+    const sg = ctx.createLinearGradient(-8, 0, 8, 0); sg.addColorStop(0, '#9aa6d8'); sg.addColorStop(.45, '#ffffff'); sg.addColorStop(1, '#7f8bc4');
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.moveTo(0, -26); ctx.quadraticCurveTo(9, -8, 8, 14); ctx.lineTo(-8, 14); ctx.quadraticCurveTo(-9, -8, 0, -26); ctx.fill();
+    ctx.fillStyle = '#3a3f66'; ctx.fillRect(-8, 12, 5, 4); ctx.fillRect(3, 12, 5, 4);
+    const cg = ctx.createLinearGradient(0, -14, 0, 0); cg.addColorStop(0, '#c9f6ff'); cg.addColorStop(1, '#1b7fbf');
+    ctx.fillStyle = cg; ctx.beginPath(); ctx.ellipse(0, -8, 4, 7.5, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.ellipse(-1.3, -10.5, 1.2, 2.6, 0, 0, 7); ctx.fill();
+    ctx.scale(1 / 1.45, 1 / 1.45);
     if (shield) { ctx.strokeStyle = 'rgba(61,220,132,.85)'; ctx.lineWidth = 3; ctx.shadowColor = '#3ddc84'; ctx.shadowBlur = 16; ctx.beginPath(); ctx.arc(0, -2, 30 + Math.sin(t * 5) * 1.5, 0, 7); ctx.stroke(); }
     ctx.restore(); ctx.shadowBlur = 0;
     ctx.fillStyle = api.c.ink2; ctx.font = '700 16px Rajdhani,sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
