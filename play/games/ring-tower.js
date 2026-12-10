@@ -9,7 +9,7 @@ ZBZ.register({ start(api) {
   const board = wrap.querySelector('.rt-board'), bar = wrap.querySelector('.qz-time i');
   const lEl = wrap.querySelector('.rt-l'), mEl = wrap.querySelector('.rt-m'), bEl = wrap.querySelector('.rt-b'), sEl = wrap.querySelector('.rt-s');
   function draw() {
-    board.innerHTML = pegs.map((p, k) => `<button type="button" class="rt-peg${k === held ? ' held' : ''}${k === 2 ? ' goal' : ''}" data-k="${k}" aria-label="Peg ${k + 1}, ${p.length} ring${p.length === 1 ? '' : 's'}${k === held ? ', top ring lifted' : ''}"><small>${k + 1}</small>${p.map((d, j) => `<i class="rt-d${k === held && j === p.length - 1 ? ' up' : ''}" style="--s:${d};--n:${n}"></i>`).join('')}</button>`).join('');
+    board.innerHTML = pegs.map((p, k) => `<button type="button" class="rt-peg${k === held ? ' held' : ''}${k === 2 ? ' goal' : ''}" data-k="${k}" aria-label="Peg ${k + 1}, ${p.length} rings${k === held ? ', top ring lifted' : ''}"><small>${k + 1}</small>${p.map((d, j) => `<i class="rt-d${k === held && j === p.length - 1 ? ' up' : ''}" style="--s:${d};--n:${n}"></i>`).join('')}</button>`).join('');
     lEl.textContent = level; mEl.textContent = moves; bEl.textContent = 2 ** n - 1;
     cur.paint();
   }

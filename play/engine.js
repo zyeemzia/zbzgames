@@ -32,6 +32,39 @@
     set(k, v) { try { localStorage.setItem('zbz-' + k, JSON.stringify(v)); } catch { /* fine */ } }
   };
   const meta = window.ZBZ_GAME || { id: 'game', name: 'Game', how: '' };
+  /* Languages: T fills a line that has {1} {2} gaps, tr translates finished text.
+     Without the language script both hand the English back. */
+  const I = window.ZBZ_I18N && window.ZBZ_I18N.lang !== 'en' ? window.ZBZ_I18N : null;
+  const T = (k, ...a) => I ? I.f(k, a) : k.replace(/\{(\d+)\}/g, (m, i) => a[i - 1] === undefined ? '' : a[i - 1]);
+  const tr = s => I && typeof s === 'string' ? I.t(s) : s;
+  /* Text a game draws on its canvas is translated on the way to the screen, and
+     made a little smaller when the translation is much longer than the English. */
+  function hookText(ctx) {
+    const ft = ctx.fillText.bind(ctx), st = ctx.strokeText.bind(ctx), mt = ctx.measureText.bind(ctx);
+    let memo = new Map();
+    const fit = s => {
+      if (typeof s !== 'string') return [s, null];
+      const r = I.t(s);
+      if (r === s) return [s, null];
+      const f = ctx.font, key = f + '|' + s;
+      let hit = memo.get(key);
+      if (!hit) {
+        const w0 = mt(s).width, w1 = mt(r).width, room = Math.max(w0 * 1.3, w0 + 26);
+        hit = [r, w1 <= room ? null : f.replace(/(\d+(?:\.\d+)?)px/, (m, px) => (px * Math.max(.62, room / w1)).toFixed(1) + 'px')];
+        if (memo.size > 3000) memo = new Map();
+        memo.set(key, hit);
+      }
+      return hit;
+    };
+    const draw = fn => (s, x, y, mw) => {
+      const [r, nf] = fit(s), old = nf ? ctx.font : '';
+      if (nf) ctx.font = nf;
+      if (mw === undefined) fn(r, x, y); else fn(r, x, y, mw);
+      if (nf) ctx.font = old;
+    };
+    ctx.fillText = draw(ft); ctx.strokeText = draw(st);
+    ctx.measureText = s => { const [r, nf] = fit(s); if (!nf) return mt(r); const old = ctx.font; ctx.font = nf; const m = mt(r); ctx.font = old; return m; };
+  }
   const hue = meta.hue === undefined ? 250 : meta.hue;
   let calm = false;
   try { calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { /* old browser */ }
@@ -59,7 +92,7 @@
   const RANKS = ['Rookie', 'Player', 'Pro', 'Ace', 'Master', 'Legend'];
   const levelBase = l => 50 * l * (l - 1);                       // 0, 100, 300, 600, 1000 …
   const levelOf = xp => { let l = 1; while (levelBase(l + 1) <= xp) l++; return l; };
-  const rankOf = l => RANKS[Math.min(RANKS.length - 1, Math.floor((l - 1) / 3))];
+  const rankOf = l => T(RANKS[Math.min(RANKS.length - 1, Math.floor((l - 1) / 3))]);
   const MOTES = Array.from({ length: 22 }, () => [Math.random(), Math.random(), Math.random()]);
   function earn(isBest) {
     const num = (k, d) => { const v = store.get(k, d); return typeof v === 'number' && isFinite(v) ? v : d; };
@@ -181,7 +214,7 @@
         for (let i = 0; i < n; i++) { const a = R(0, 6.283), s = R(.3, 1) * speed; parts.push({ x: px, y: py, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 40, g: 340, life: R(.35, .75), fade: .4, size: R(2, 4.6), color }); }
         kick();
       },
-      text(px, py, text, color = '#ffd23f', size = 24) { parts.push({ x: px, y: py, vx: 0, vy: -60, g: 0, life: .9, fade: .4, size, color, text: String(text) }); kick(); },
+      text(px, py, text, color = '#ffd23f', size = 24) { text = tr(String(text)); parts.push({ x: px, y: py, vx: 0, vy: -60, g: 0, life: .9, fade: .4, size, color, text }); kick(); },
       confetti() {
         if (calm) return;
         fit();
@@ -207,7 +240,7 @@
     fx.clear(); stage.appendChild(fx.el); fx.fit();
     const arm = t => { t.at = performance.now(); t.id = setTimeout(() => { timers.delete(t); if (alive) t.fn(); }, t.left); };
     const api = {
-      stage, store, sfx, note, fx, hue, c: colors,
+      stage, store, sfx, note, fx, hue, c: colors, t: tr, lang: I ? I.lang : 'en',
       rand: (a, b) => a + Math.random() * (b - a),
       pick: arr => arr[Math.floor(Math.random() * arr.length)],
       get alive() { return alive; },
@@ -217,6 +250,7 @@
         c.className = 'zbz-canvas';
         stage.insertBefore(c, fx.el);
         const ctx = c.getContext('2d');
+        if (I) hookText(ctx);
         let W = 0, H = 0;
         const fit = () => {
           const r = stage.getBoundingClientRect();
@@ -294,7 +328,7 @@
       score(n) {
         score = Math.max(0, Math.round(n)); paint();
         // the moment an old best is beaten, say so once
-        if (!told && alive && oldBest > 0 && score > oldBest) { told = true; fx.text(stage.clientWidth / 2, 34, 'New best!', '#ffd23f', 26); sfx('star'); }
+        if (!told && alive && oldBest > 0 && score > oldBest) { told = true; fx.text(stage.clientWidth / 2, 34, T('New best!'), '#ffd23f', 26); sfx('star'); }
       },
       add(n) { api.score(score + n); },
       end(text) {
@@ -310,7 +344,7 @@
         store.set('plays-' + meta.id, (typeof plays === 'number' && isFinite(plays) ? plays : 0) + 1);
         const prog = earn(isBest);
         sfx(isBest || prog.up ? 'win' : 'bad');
-        showCard('over', text, isBest, prog);
+        showCard('over', tr(text), isBest, prog);
         if (isBest || prog.up) fx.confetti();
         paint();
       }
@@ -335,7 +369,7 @@
     const recent = store.get('recent', []);
     store.set('recent', [meta.id].concat((Array.isArray(recent) ? recent : []).filter(x => x !== meta.id)).slice(0, 8));
     try { game.start(newRound()); }
-    catch (e) { console.error(e); round && round.api.end('Something went wrong. Tap Play again.'); }
+    catch (e) { console.error(e); round && round.api.end(T('Something went wrong. Tap Play again.')); }
     $('#stage').focus({ preventScroll: true });
   }
 
@@ -353,32 +387,32 @@
     if (score !== shown) { if (score > shown && shown >= 0 && playing) { s.classList.remove('bump'); void s.offsetWidth; s.classList.add('bump'); } shown = score; }
     $('#best').textContent = Math.max(store.get('best-' + meta.id, 0), 0);
     $('#pause').hidden = !playing;
-    $('#pause').setAttribute('aria-label', paused ? 'Resume' : 'Pause');
+    $('#pause').setAttribute('aria-label', T(paused ? 'Resume' : 'Pause'));
     $('#pause').innerHTML = paused ? ICON.play : ICON.pause;
     $('#mute').innerHTML = muted ? ICON.mute : ICON.sound;
-    $('#mute').setAttribute('aria-label', muted ? 'Sound on' : 'Sound off');
+    $('#mute').setAttribute('aria-label', T(muted ? 'Sound on' : 'Sound off'));
     $('#mute').setAttribute('aria-pressed', String(muted));
   }
   const chips = () => {
-    const t = meta.touch ? `<span>👆 ${meta.touch}</span>` : '', k = meta.keys ? `<span class="k">⌨️ ${meta.keys}</span>` : '';
+    const t = meta.touch ? `<span>👆 ${tr(meta.touch)}</span>` : '', k = meta.keys ? `<span class="k">⌨️ ${tr(meta.keys)}</span>` : '';
     return t || k ? `<div class="ctl">${t}${k}</div>` : '';
   };
   function progRow(p) {
     if (!p) return '';
     const L = levelOf(p.xp), a = levelBase(L), b = levelBase(L + 1), pct = Math.max(4, Math.min(100, Math.round((p.xp - a) / (b - a) * 100)));
-    return `<div class="xp${p.up ? ' up' : ''}"><span>${p.up ? 'Level up! ' : ''}Level ${L} · ${rankOf(L)}</span><i><b style="width:${pct}%"></b></i><span>+${p.gain} XP${p.streak > 1 ? ' · 🔥 ' + p.streak : ''}${p.daily ? ' · 🎯' : ''}</span></div>${p.daily ? '<p class="small">🎯 Today\u2019s pick bonus: +20 XP</p>' : ''}`;
+    return `<div class="xp${p.up ? ' up' : ''}"><span>${p.up ? T('Level up!') + ' ' : ''}${T('Level {1} · {2}', L, rankOf(L))}</span><i><b style="width:${pct}%"></b></i><span>${T('+{1} XP', p.gain)}${p.streak > 1 ? ' · 🔥 ' + p.streak : ''}${p.daily ? ' · 🎯' : ''}</span></div>${p.daily ? '<p class="small">🎯 ' + T('Today\u2019s pick bonus: +20 XP') + '</p>' : ''}`;
   }
   const favList = () => { const f = store.get('favs', []); return Array.isArray(f) ? f : []; };
-  const favBtn = () => { const on = favList().includes(meta.id); return `<button class="fav" id="fav" type="button" aria-pressed="${on}">${on ? '♥ In your favourites' : '♡ Add to favourites'}</button>`; };
+  const favBtn = () => { const on = favList().includes(meta.id); return `<button class="fav" id="fav" type="button" aria-pressed="${on}">${T(on ? '♥ In your favourites' : '♡ Add to favourites')}</button>`; };
   function histRow() {
     const hs = store.get('hist-' + meta.id, []);
     if (!Array.isArray(hs) || hs.length < 3) return '';
     const top = Math.max(1, ...hs);
-    return `<div class="hist" role="img" aria-label="Your last ${hs.length} scores: ${hs.join(', ')}"><div>${hs.map((v, i) => `<i${i === hs.length - 1 ? ' class="now"' : ''} style="height:${Math.max(8, Math.round(v / top * 100))}%"></i>`).join('')}</div><span>Your last ${hs.length} rounds</span></div>`;
+    return `<div class="hist" role="img" aria-label="${T('Your last {1} scores: {2}', hs.length, hs.join(', '))}"><div>${hs.map((v, i) => `<i${i === hs.length - 1 ? ' class="now"' : ''} style="height:${Math.max(8, Math.round(v / top * 100))}%"></i>`).join('')}</div><span>${T('Your last {1} rounds', hs.length)}</span></div>`;
   }
   function share(btn) {
-    const text = `I scored ${score} in ${meta.name} on ZBZGames. Can you beat it?`, url = location.origin + '/play/' + meta.id + '/';
-    const done = () => { btn.textContent = 'Copied ✓'; };
+    const text = T('I scored {1} in {2} on ZBZGames. Can you beat it?', score, meta.name), url = location.origin + '/play/' + meta.id + '/';
+    const done = () => { btn.textContent = T('Copied ✓'); };
     try {
       if (navigator.share) navigator.share({ title: meta.name + ' · ZBZGames', text, url }).catch(() => {});
       else if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text + ' ' + url).then(done, () => {});
@@ -389,15 +423,15 @@
     const best = store.get('best-' + meta.id, 0);
     const icon = `<div class="c-icon" aria-hidden="true">${meta.icon || '🎮'}</div>`;
     const plays = store.get('plays-' + meta.id, 0);
-    const home = '<a class="ghost" href="/play/">All games</a>';
+    const home = `<a class="ghost" href="/play/">${T('All games')}</a>`, how = tr(meta.how);
     const canShare = !meta.kids && score > 0 && (navigator.share || (navigator.clipboard && navigator.clipboard.writeText));
-    const extra = (canShare ? '<button class="ghost sm" id="share" type="button">Share score</button>' : '')
-      + (meta.next ? `<a class="ghost sm" href="/play/${meta.next.id}/">Next: ${meta.next.icon} ${meta.next.name}</a>` : '');
+    const extra = (canShare ? '<button class="ghost sm" id="share" type="button">' + T('Share score') + '</button>' : '')
+      + (meta.next ? `<a class="ghost sm" href="/play/${meta.next.id}/">${T('Next: {1}', meta.next.icon + ' ' + meta.next.name)}</a>` : '');
     card.innerHTML = kind === 'start'
-      ? `${icon}<h1>${meta.name}</h1><p class="how">${meta.how}</p>${chips()}<button class="go" id="go" type="button">▶ Play</button>${favBtn()}${best ? `<p class="small">Your best: ${best}${plays > 1 ? ` · Played ${plays} times` : ''}</p>` : ''}`
+      ? `${icon}<h1 data-noi18n>${meta.name}</h1><p class="how">${how}</p>${chips()}<button class="go" id="go" type="button">${T('▶ Play')}</button>${favBtn()}${best ? `<p class="small">${T('Your best: {1}', best)}${plays > 1 ? ' · ' + T('Played {1} times', plays) : ''}</p>` : ''}`
       : kind === 'pause'
-        ? `<h2>Paused</h2><p class="how">${meta.how}</p>${chips()}<div class="c-row"><button class="go" id="go" type="button">▶ Resume</button><button class="ghost" id="again" type="button">Restart</button>${home}</div>`
-        : `${isBest ? '<p class="badge">New best</p>' : ''}<h2>${isBest ? 'Well played!' : best > 0 && score === best ? 'Level with your best!' : best > 0 && score >= best * .9 ? 'So close!' : 'Game over'}</h2><p class="big" id="final">0</p>${text ? `<p class="how">${text}</p>` : ''}<div class="c-row"><button class="go" id="go" type="button">↻ Play again</button>${home}</div>${extra ? `<div class="c-row">${extra}</div>` : ''}${progRow(prog)}${histRow()}<p class="small">Best: ${Math.max(best, score)}</p>${favBtn()}`;
+        ? `<h2>${T('Paused')}</h2><p class="how">${how}</p>${chips()}<div class="c-row"><button class="go" id="go" type="button">${T('▶ Resume')}</button><button class="ghost" id="again" type="button">${T('Restart')}</button>${home}</div>`
+        : `${isBest ? '<p class="badge">' + T('New best') + '</p>' : ''}<h2>${T(isBest ? 'Well played!' : best > 0 && score === best ? 'Level with your best!' : best > 0 && score >= best * .9 ? 'So close!' : 'Game over')}</h2><p class="big" id="final">0</p>${text ? `<p class="how">${text}</p>` : ''}<div class="c-row"><button class="go" id="go" type="button">${T('↻ Play again')}</button>${home}</div>${extra ? `<div class="c-row">${extra}</div>` : ''}${progRow(prog)}${histRow()}<p class="small">${T('Best: {1}', Math.max(best, score))}</p>${favBtn()}`;
     card.hidden = false;
     const go = $('#go');
     go.onclick = () => kind === 'pause' ? togglePause() : play();
@@ -407,7 +441,7 @@
     if (fv) fv.onclick = () => {
       const list = favList(), on = !list.includes(meta.id);
       store.set('favs', on ? list.concat(meta.id) : list.filter(x => x !== meta.id));
-      fv.setAttribute('aria-pressed', String(on)); fv.textContent = on ? '♥ In your favourites' : '♡ Add to favourites';
+      fv.setAttribute('aria-pressed', String(on)); fv.textContent = T(on ? '♥ In your favourites' : '♡ Add to favourites');
       if (on) sfx('star');
     };
     if (kind === 'over') {
@@ -481,7 +515,7 @@
     }, { passive: false });
     paint();
     if (game) showCard('start');
-    else { $('#card').innerHTML = '<h2>This game could not load</h2><p class="how">Check your connection and reload.</p><div class="c-row"><a class="ghost" href="/play/">All games</a></div>'; $('#card').hidden = false; }
+    else { $('#card').innerHTML = `<h2>${T('This game could not load')}</h2><p class="how">${T('Check your connection and reload.')}</p><div class="c-row"><a class="ghost" href="/play/">${T('All games')}</a></div>`; $('#card').hidden = false; }
     store.set('last', meta.id);
   });
 })();

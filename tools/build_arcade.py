@@ -8,7 +8,7 @@ import html, json, os, datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ORIGIN = 'https://zbzgames.zyeemzia.com'
-CATS = [('all', 'All games'), ('kids', 'Kids'), ('arcade', 'Arcade'), ('puzzle', 'Puzzle'), ('maze', 'Maze'), ('strategy', 'Strategy'), ('3d', '3D view'), ('brain', 'Brain'), ('quick', 'Quick play'), ('new', 'New')]
+CATS = [('all', 'All games'), ('kids', 'Kids'), ('arcade', 'Arcade'), ('puzzle', 'Puzzle'), ('maze', 'Maze'), ('strategy', 'Strategy'), ('geo', 'Countries'), ('3d', '3D view'), ('brain', 'Brain'), ('quick', 'Quick play'), ('new', 'New')]
 
 GAMES = [
     dict(id='orbit-dash', name='Orbit Dash', icon='🪐', hue=265, cats=['arcade', 'quick'], touch='Tap to flip', keys='Space',
@@ -283,36 +283,66 @@ GAMES = [
     dict(id='exit-slide', name='Exit Slide', icon='🚪', hue=45, cats=['puzzle', 'brain'], touch='Drag a block along its length', keys='N, arrows, R',
          desc='Blocks slide only along their length. Clear the way and bring the gold block out.',
          how='Drag a block forward or back along its length; nothing can turn or jump. Move the others aside until the gold block can slide out through the gate on the right. Fewer moves score more. R puts the room back.'),
-    dict(id='cube-roll', name='Cube Roll', icon='🧊', hue=200, cats=['puzzle', '3d', 'brain', 'new'], touch='Tap the side to roll toward', keys='Arrows, R',
+    dict(id='cube-roll', name='Cube Roll', icon='🧊', hue=200, cats=['puzzle', '3d', 'brain'], touch='Tap the side to roll toward', keys='Arrows, R',
          desc='Roll a cube over floating tiles until its one gold face lands flat on the gold tile.',
          how='Tap beside the cube, or press an arrow, to roll it one tile that way. The gold face turns with every roll across it. Bring the cube to the gold tile with the gold face underneath. Fewer rolls score more. R puts the cube back.'),
-    dict(id='island-links', name='Island Links', icon='🏝️', hue=170, cats=['puzzle', 'brain', 'new'], touch='Tap between two islands', keys='Arrows, Enter',
+    dict(id='island-links', name='Island Links', icon='🏝️', hue=170, cats=['puzzle', 'brain'], touch='Tap between two islands', keys='Arrows, Enter',
          desc='Every island shows how many bridges it wants. Join them all with no bridge crossing.',
          how='Tap the water between two islands to build one bridge, tap again for two, and again to clear it. Each island needs exactly the number of bridges shown on it. Bridges may not cross, and every island must end up joined to the rest.'),
-    dict(id='snow-slalom', name='Snow Slalom', icon='⛷️', hue=205, cats=['arcade', '3d', 'new'], touch='Slide your finger to steer', keys='← →',
+    dict(id='snow-slalom', name='Snow Slalom', icon='⛷️', hue=205, cats=['arcade', '3d'], touch='Slide your finger to steer', keys='← →',
          desc='Third-person downhill skiing. Carve between the flag gates as the slope gets faster.',
          how='Slide your finger left or right, or hold an arrow key, to steer the skier. Pass between the two flags of every gate. Five gates in a row earn a bonus. A missed gate costs a heart, and three misses end the run.'),
-    dict(id='keeper-view', name='Keeper View', icon='🧤', hue=130, cats=['arcade', '3d', 'new'], touch='Move your gloves to the ball', keys='Arrows',
+    dict(id='keeper-view', name='Keeper View', icon='🧤', hue=130, cats=['arcade', '3d'], touch='Move your gloves to the ball', keys='Arrows',
          desc='First-person goalkeeping. Read the shot off the boot and get your gloves to the ball.',
          how='Move your finger, your mouse or the arrow keys to move the gloves. Be on the ball when it reaches the goal. A catch in the middle of the gloves scores 3, a save off the edge scores 2. Three goals let in end the match.'),
-    dict(id='flank-flip', name='Flank Flip', icon='⚪', hue=185, cats=['strategy', 'brain', 'new'], touch='Tap a glowing square', keys='Arrows, Enter',
+    dict(id='flank-flip', name='Flank Flip', icon='⚪', hue=185, cats=['strategy', 'brain'], touch='Tap a glowing square', keys='Arrows, Enter',
          desc='The classic outflanking duel. Trap pink discs between two of yours to turn them blue.',
          how='Place a disc so that one or more pink discs sit in a straight line between it and another blue disc: they all turn blue. The glowing dots show where you may play. Whoever has more discs when nobody can move wins.'),
-    dict(id='lane-clash', name='Lane Clash', icon='⚔️', hue=265, cats=['strategy', 'new'], touch='Pick a unit, tap a lane', keys='1 2, ← →, Enter',
+    dict(id='lane-clash', name='Lane Clash', icon='⚔️', hue=265, cats=['strategy'], touch='Pick a unit, tap a lane', keys='1 2, ← →, Enter',
          desc='Real-time strategy on three lanes. Spend energy on units and break the base of the bot.',
          how='Energy fills up all the time. Choose Runner or Guard at the bottom, then tap a lane to send it. Units fight whatever they meet in their lane, and one that reaches the far end hits the base. Break the pink base, or have the stronger base when time runs out.'),
-    dict(id='key-vault', name='Key Vault', icon='🗝️', hue=45, cats=['maze', 'puzzle', 'new'], touch='Tap the way to go', keys='Arrows or WASD',
+    dict(id='key-vault', name='Key Vault', icon='🗝️', hue=45, cats=['maze', 'puzzle'], touch='Tap the way to go', keys='Arrows or WASD',
          desc='A maze of locked doors. Find each coloured key, open its door and reach the way out.',
          how='Tap the way you want to go, or press an arrow. You run until the next junction, key or door. A door opens only when you hold the key of its colour, and keys like to hide in dead ends. Reach the green ring to clear the vault.'),
-    dict(id='sneak-maze', name='Sneak Maze', icon='🕵️', hue=280, cats=['maze', 'arcade', 'new'], touch='Tap the way to step', keys='Arrows or WASD',
+    dict(id='sneak-maze', name='Sneak Maze', icon='🕵️', hue=280, cats=['maze', 'arcade'], touch='Tap the way to step', keys='Arrows or WASD',
          desc='Slip past the patrol lights, lift the three gems and get out without being seen.',
          how='Each tap or arrow press moves you one square. Red squares are lit by a patrol right now, and yellow ones will be lit next. Step into the light and you lose a heart and start the floor again. Lift all three gems to unlock the way out.'),
-    dict(id='crown-garden', name='Crown Garden', icon='👑', hue=95, cats=['puzzle', 'brain', 'new'], touch='Tap a square', keys='Arrows, Enter',
+    dict(id='crown-garden', name='Crown Garden', icon='👑', hue=95, cats=['puzzle', 'brain'], touch='Tap a square', keys='Arrows, Enter',
          desc='One crown in every row, column and coloured bed, and no two crowns may touch.',
          how='Tap a square to place a crown, and tap it again to lift it. Every row, every column and every coloured bed needs exactly one crown, and crowns may not touch, not even at a corner. Dotted squares are already ruled out. Red crowns break a rule.'),
-    dict(id='hoop-shot', name='Hoop Shot', icon='🏀', hue=25, cats=['arcade', '3d', 'new'], touch='Drag up and let go', keys='← → and Space',
+    dict(id='hoop-shot', name='Hoop Shot', icon='🏀', hue=25, cats=['arcade', '3d'], touch='Drag up and let go', keys='← → and Space',
          desc='First-person free throws. Judge the power and the aim, and sink twelve balls.',
          how='Drag up from the ball and let go: a longer drag is a harder throw, and dragging sideways aims. Let go while the power bar is inside the yellow band. A clean swish scores 3, any other basket 2. With keys, aim with the arrows and hold Space for power.'),
+    dict(id='world-atlas', name='World Atlas', icon='🌍', hue=205, cats=['geo', 'brain', 'kids', 'new'], touch='Tap to explore and answer', keys='Tab, Enter, 1 to 4', geo=True, world=True, fonts='Noto+Color+Emoji',
+         desc='All 195 countries by continent, with flags and capitals to explore and a quiz to test them.',
+         how='Pick a continent, then tap any country to see its flag and capital. Quiz asks ten questions about flags and capitals: tap the right answer of four.'),
+    dict(id='flag-rush', name='Flag Rush', icon='🚩', hue=350, cats=['geo', 'quick', 'new'], touch='Tap the country', keys='1 to 4', world=True, fonts='Noto+Color+Emoji',
+         desc='A flag appears: name its country. Sixty seconds, and a run of right answers scores more.',
+         how='Tap the country the flag belongs to. Each right answer in a row is worth more, and a wrong answer costs three seconds. After a few flags the wrong names come from the same continent.'),
+    dict(id='continent-sort', name='Continent Sort', icon='🧭', hue=160, cats=['geo', 'quick', 'kids', 'new'], touch='Tap the continent', keys='1 to 6', world=True, fonts='Noto+Color+Emoji',
+         desc='Africa, Asia or Europe? Send each country to its continent before the bar runs out.',
+         how='A country and its flag appear. Tap the continent it is on before the time bar empties. You have three hearts, and every country gives you a little less time.'),
+    dict(id='bangladesh-map', name='Bangladesh Map', icon='🐅', hue=150, cats=['geo', 'brain', 'kids', 'new'], touch='Tap a tile', keys='Tab, Enter, 1 to 4', geo=True,
+         desc='Learn the 8 divisions and 64 districts of Bangladesh on a tile map, then find them and name their division.',
+         how='Every district is a tile at about its real place, coloured by its division. Explore: tap a tile to see its name and division. Find: a district is named, tap its tile. Quiz: say which division each district is in. Ten questions a round.'),
+    dict(id='usa-states', name='USA States', icon='🗽', hue=220, cats=['geo', 'brain', 'new'], touch='Tap a tile', keys='Tab, Enter, 1 to 4', geo=True,
+         desc='The 50 states of the USA on a tile map, with every state capital. Explore, find and quiz.',
+         how='Every state is a tile at about its real place. Explore: tap a state to see its capital and region. Find: a state is named, tap its tile. Quiz: state capitals and regions, four choices. Ten questions a round.'),
+    dict(id='india-states', name='India States', icon='🐘', hue=28, cats=['geo', 'brain', 'new'], touch='Tap a tile', keys='Tab, Enter, 1 to 4', geo=True,
+         desc='The 28 states and 8 union territories of India on a tile map, with their capitals.',
+         how='Every state and territory is a tile at about its real place. Explore: tap one to see its capital. Find: a state is named, tap its tile. Quiz: capitals, four choices. Ten questions a round.'),
+    dict(id='pakistan-map', name='Pakistan Map', icon='🏔️', hue=140, cats=['geo', 'brain', 'new'], touch='Tap a tile', keys='Tab, Enter, 1 to 4', geo=True,
+         desc='The provinces and territories of Pakistan, their capitals and the cities that belong to each.',
+         how='Explore the tile map of provinces and territories and tap one to see its capital. Find names a province for you to tap. Switch to Cities to learn which province each big city is in. Ten questions a round.'),
+    dict(id='france-regions', name='France Regions', icon='🗼', hue=230, cats=['geo', 'brain', 'new'], touch='Tap a tile', keys='Tab, Enter, 1 to 4', geo=True,
+         desc='The 18 regions of France with their main cities, and all 101 departments by region.',
+         how='Explore the tile map of regions and tap one to see its main city. Find names a region for you to tap. Switch to Departments to learn which region each of the 101 departments belongs to. Ten questions a round.'),
+    dict(id='germany-states', name='Germany States', icon='🏰', hue=45, cats=['geo', 'brain', 'new'], touch='Tap a tile', keys='Tab, Enter, 1 to 4', geo=True,
+         desc='The 16 federal states of Germany on a tile map, with every state capital.',
+         how='Every state is a tile at about its real place. Explore: tap a state to see its capital. Find: a state is named, tap its tile. Quiz: state capitals, four choices. Ten questions a round.'),
+    dict(id='spain-regions', name='Spain Regions', icon='🌞', hue=12, cats=['geo', 'brain', 'new'], touch='Tap a tile', keys='Tab, Enter, 1 to 4', geo=True,
+         desc='The 17 autonomous communities and 2 autonomous cities of Spain on a tile map, with their capitals.',
+         how='Every region is a tile at about its real place. Explore: tap a region to see its capital. Find: a region is named, tap its tile. Quiz: capitals, four choices. Ten questions a round.'),
 ]
 
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
@@ -358,6 +388,7 @@ def head(title, desc, path, extra=''):
 <meta name="apple-mobile-web-app-title" content="ZBZGames"><meta name="application-name" content="ZBZGames">
 {FONTS}
 <link rel="stylesheet" href="/play/arcade.css?v={VER}">
+<script src="/play/i18n.js?v={VER}"></script>
 <script src="/zz-app.js?v=4" data-icon="4" data-sw="/sw.js" data-name="ZBZGames" defer></script>
 {extra}
 </head>'''
@@ -371,6 +402,7 @@ def bar(current):
     <a href="/play/#kids" class="hide-sm">Kids</a>
     <a href="/" class="hide-sm">Studio</a>
     <span data-zz-install></span>
+    <span class="lang-box"><button class="lang-btn" id="langBtn" type="button" aria-label="Language" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span>EN</span></button></span>
     <button class="theme-btn" id="themeBtn" type="button" aria-label="Switch light or dark theme"><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
   </nav>
 </div></header>'''
@@ -386,7 +418,7 @@ def card(g):
             f'data-name="{e(g["name"].lower() + " " + g["desc"].lower())}" style="--h:{g["hue"]}">'
             f'<div class="art" aria-hidden="true"><span class="ico">{g["icon"]}</span><em class="playpill">Play</em></div>'
             f'{kids}<span class="best" hidden></span>'
-            f'<div class="body"><small class="cat">{e(cat)}</small><h3>{e(g["name"])}</h3><p>{e(desc_of(g))}</p></div></a>')
+            f'<div class="body"><small class="cat">{e(cat)}</small><h3 data-noi18n>{e(g["name"])}</h3><p>{e(desc_of(g))}</p></div></a>')
 
 
 def desc_of(g):
@@ -437,7 +469,7 @@ def hub():
   </div>
   <div class="pick" id="pick" hidden><p class="pick-label">Today's pick <span id="pickNote"></span></p></div>
 </div>
-<div class="marquee" aria-hidden="true"><div>{names}{names}</div></div>
+<div class="marquee" aria-hidden="true" data-noi18n><div>{names}{names}</div></div>
 </section>
 <div class="wrap">
   <section class="me" id="me" hidden aria-label="Your progress">
@@ -561,7 +593,7 @@ def classic():
     body = f'''<body>
 <a class="sr" href="#main">Skip to content</a>
 {bar('classic')}
-<main id="main" class="wrap classic">
+<main id="main" class="wrap classic" data-noi18n>
   <section class="classic-hero">
     <span class="eyebrow">ZBZGames™ Heritage · 2004</span>
     <h1>1971 <span>BAF</span></h1>
@@ -689,7 +721,7 @@ def page(g):
 {bar('game')}
 <main class="play-main">
   <div class="hud">
-    <h1><i aria-hidden="true">{g['icon']}</i><span>{e(g['name'])}</span></h1>
+    <h1><i aria-hidden="true">{g['icon']}</i><span data-noi18n>{e(g['name'])}</span></h1>
     <div class="num"><small>Score</small><b id="score">0</b></div>
     <div class="num best"><small>Best</small><b id="best">0</b></div>
     <button class="hbtn" id="pause" type="button" aria-label="Pause" hidden></button>
@@ -702,7 +734,7 @@ def page(g):
 {FOOT}
 <script>window.ZBZ_GAME = {meta};</script>
 <script src="/play/engine.js?v={VER}"></script>
-{'<script src="/play/learn.js?v=' + VER + '"></script>' if g.get('learn') else ''}
+{'<script src="/play/learn.js?v=' + VER + '"></script>' if g.get('learn') else ''}{'<script src="/play/world.js?v=' + VER + '"></script>' if g.get('world') else ''}{'<script src="/play/geo.js?v=' + VER + '"></script>' if g.get('geo') else ''}
 <script src="/play/games/{g['id']}.js?v={VER}"></script>
 {BEST_JS}
 </body>
@@ -727,7 +759,8 @@ if __name__ == '__main__':
     h = hashlib.sha256()
     for g in GAMES:
         with open(os.path.join(ROOT, 'play', 'games', g['id'] + '.js'), 'rb') as f: h.update(f.read())
-    for rel in ('play/engine.js', 'play/learn.js', 'play/arcade.css', 'icon-512.png', 'icon-maskable-512.png', 'index.html'):
+    LANGS = sorted(f for f in os.listdir(os.path.join(ROOT, 'play', 'lang')) if f.endswith('.js') and f != 'xx.js') if os.path.isdir(os.path.join(ROOT, 'play', 'lang')) else []
+    for rel in ['play/lang/' + f for f in LANGS] + ['play/i18n.js', 'play/geo.js', 'play/world.js', 'play/engine.js', 'play/learn.js', 'play/arcade.css', 'icon-512.png', 'icon-maskable-512.png', 'index.html']:
         with open(os.path.join(ROOT, rel), 'rb') as f: h.update(f.read())
     VER = h.hexdigest()[:8]
     globals()['VER'] = VER
@@ -748,7 +781,7 @@ if __name__ == '__main__':
                       {'name': 'Studio', 'url': '/'}]
     }, ensure_ascii=False, indent=1))
     pages = ['/', '/play/', '/1971-baf/', '/privacy-arcade.html'] + [f"/play/{g['id']}/" for g in GAMES]
-    assets = ['/play/arcade.css', '/play/engine.js', '/play/learn.js', '/zz-app.js', '/manifest.webmanifest', '/favicon.ico', '/favicon-32.png',
+    assets = ['/play/arcade.css', '/play/engine.js', '/play/i18n.js', '/play/geo.js', '/play/world.js', '/play/learn.js', '/zz-app.js', '/manifest.webmanifest', '/favicon.ico', '/favicon-32.png',
               '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'] + [f"/play/games/{g['id']}.js" for g in GAMES]
     with open(os.path.join(ROOT, 'tools', 'sw.template.js'), encoding='utf-8') as f:
         sw = f.read()

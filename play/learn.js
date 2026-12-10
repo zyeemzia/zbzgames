@@ -82,16 +82,16 @@ window.ZBZLearn = function (cfg) {
     const COUNTERS = ['🍎', '🐟', '🌸', '⭐', '🎈', '🐤', '🍊', '🚗', '🦋', '🍓'];
     const countHtml = (n, small) => `<div class="ln-count${small ? ' small' : ''}" aria-label="${n}">${n ? Array.from({ length: n }, () => `<span>${COUNTERS[n % COUNTERS.length]}</span>`).join('') : '<em>0</em>'}</div>`;
     const font = cfg.font ? `font-family:${cfg.font}` : '';
-    const strip = () => `<div class="ln-strip" dir="${cfg.dir || 'ltr'}">${items().map((it, i) => `<button type="button" class="${i === idx ? 'on' : ''}" data-i="${i}" style="${font}">${it.ch}</button>`).join('')}</div>`;
+    const strip = () => `<div class="ln-strip" data-noi18n dir="${cfg.dir || 'ltr'}">${items().map((it, i) => `<button type="button" class="${i === idx ? 'on' : ''}" data-i="${i}" style="${font}">${it.ch}</button>`).join('')}</div>`;
 
     /* ---------- Learn ---------- */
     function learn() {
       const it = items()[idx];
       body.innerHTML = `
         <div class="ln-card" style="--c:${it.color || cfg.color}">
-          <button class="ln-big" type="button" aria-label="Hear it" style="${font}">${it.ch}</button>
-          ${it.count !== undefined ? countHtml(it.count) : ''}<div class="ln-word">${it.emoji ? `<span class="ln-emoji">${it.emoji}</span>` : ''}<span style="${font}" dir="${cfg.dir || 'ltr'}">${it.word || ''}</span></div>
-          <div class="ln-roman">${it.roman || ''}</div>
+          <button class="ln-big" type="button" data-noi18n aria-label="Hear it" style="${font}">${it.ch}</button>
+          ${it.count !== undefined ? countHtml(it.count) : ''}<div class="ln-word" data-noi18n>${it.emoji ? `<span class="ln-emoji">${it.emoji}</span>` : ''}<span style="${font}" dir="${cfg.dir || 'ltr'}">${it.word || ''}</span></div>
+          <div class="ln-roman" data-noi18n>${it.roman || ''}</div>
           <div class="ln-nav">
             <button type="button" class="ln-prev" aria-label="Previous">◀</button>
             <button type="button" class="ln-say">🔊 Hear it</button>
@@ -184,7 +184,7 @@ window.ZBZLearn = function (cfg) {
           <p class="ln-qhead">Question ${quiz.n} of 10 · ${quiz.right} right</p>
           <button type="button" class="ln-say ln-hear">🔊 Listen, then tap the right one</button>
           ${it.count !== undefined ? countHtml(it.count, true) : `<p class="ln-hint ln-pic">${it.emoji || '❓'}</p>`}
-          <div class="ln-opts">${quiz.q.opts.map(i => `<button type="button" data-o="${i}" style="${font}">${list[i].ch}</button>`).join('')}</div>
+          <div class="ln-opts" data-noi18n>${quiz.q.opts.map(i => `<button type="button" data-o="${i}" style="${font}">${list[i].ch}</button>`).join('')}</div>
         </div>`;
       api.after(250, () => say(it));
     }
