@@ -32,8 +32,8 @@ window.ZBZGeo = function (cfg) {
     const S = () => cfg.sets[setI];
     const tn = (s, set) => (set || S()).raw ? s : api.t(s);
     const nameOf = (it, set) => it.cc && I && I.lang !== 'en' ? I.name(it.cc, it.n) : tn(it.n, set);
-    const short = it => { const nm = nameOf(it); return latin(nm) ? (it.a || cut(nm.replace(/[^A-Za-zÀ-ÿ]/g, ''), 3)) : cut(nm.replace(/[\s.'’-]/g, ''), 3); };
-    const hasMap = s => s.items.length > 0 && s.items[0].x !== undefined;
+    const short = it => { const nm = nameOf(it); return latin(nm) ? (it.a || it.cc || cut(nm.replace(/[^A-Za-zÀ-ÿ]/g, ''), 3)) : cut(nm.replace(/[\s.'’-]/g, ''), 3); };
+    const hasMap = s => s.items.length > 0 && (s.items[0].x !== undefined || !!(window.ZBZ_MAP || {})[s.label]);
     const groupsOf = s => [...new Set(s.items.map(it => it.g).filter(Boolean))];
     const hueOf = (s, it, i) => { const gs = groupsOf(s); return gs.length > 1 ? Math.round((api.hue + 150 + gs.indexOf(it.g) * 360 / gs.length) % 360) : Math.round((api.hue + ((it.x || 0) + (it.y || i)) % 2 * 22) % 360); };
     const modesOf = s => ['explore'].concat(hasMap(s) ? ['find'] : [], s.quiz && s.quiz.length ? ['quiz'] : []);
@@ -57,7 +57,45 @@ window.ZBZGeo = function (cfg) {
     api.stage.style.touchAction = 'auto';
     const head = wrap.querySelector('.geo-head'), body = wrap.querySelector('.geo-body');
 
+    /* A drawn map: the real outline of every place (play/maps/<game>.js), tap a shape.
+       Places too small to tap get a ring around them; places with no outline get a pin. */
+    const SVG = 'http://www.w3.org/2000/svg';
+    const realMap = s => (window.ZBZ_MAP || {})[s.label];
+    let zoom = 1;
+    function svgHtml(s, m, labels) {
+      const gs = groupsOf(s), vw = m.vb[2], vh = m.vb[3], tiny = vw * .04, R = n => Math.round(vw * n);
+      const legend = gs.length > 1 && gs.length <= 10 ? `<div class="geo-legend">${gs.map(g => `<span><i style="--th:${hueOf(s, { g }, 0)}"></i>${esc(tn(g))}</span>`).join('')}</div>` : '';
+      const land = [], marks = [], texts = [];
+      s.items.forEach((it, i) => {
+        const d = m.it[it.n]; if (!d) return;
+        const [p, cx, cy, sz, sh] = d, nm = esc(labels ? nameOf(it) : F('Tile {1}', i + 1));
+        const a = `data-i="${i}" style="--th:${gs.length > 1 ? hueOf(s, it, i) : api.hue};--sh:${sh};--hk:${gs.length > 1 ? 7 : 26}"`;
+        const b = `class="geo-t" tabindex="0" role="button" aria-label="${nm}"`;
+        if (p) land.push(`<path ${b} ${a} d="${p}" fill-rule="evenodd">${labels ? `<title>${nm}</title>` : ''}</path>`);
+        else marks.push(`<circle ${b.replace('geo-t', 'geo-t geo-dot')} ${a} cx="${cx}" cy="${cy}" r="${R(.017)}"/>`);
+        if (!p || sz < tiny) marks.push(`<circle class="geo-hit" ${a} cx="${cx}" cy="${cy}" r="${R(.034)}"/>`);
+        else if (labels && sz >= vw * .075) texts.push(`<text class="geo-lb" data-l="${i}" x="${cx}" y="${cy}" font-size="${R(.027)}" stroke-width="${R(.006)}">${esc(nameOf(it).length * vw * .0135 <= sz * 1.25 ? nameOf(it) : short(it))}</text>`);
+      });
+      return `<div class="geo-mapbox"><div class="geo-zoom"><button type="button" data-zoom="1" aria-label="${esc(F('Zoom in'))}">+</button><button type="button" data-zoom="-1" aria-label="${esc(F('Zoom out'))}">−</button></div>
+        <div class="geo-scroll"><svg class="geo-svg" viewBox="${m.vb.join(' ')}" style="--ar:${(vw / vh).toFixed(3)};--z:${zoom}" data-vw="${vw}">
+        ${(m.fr || []).map(f => `<rect class="geo-fr" x="${f[0]}" y="${f[1]}" width="${f[2]}" height="${f[3]}" rx="${R(.01)}"/>`).join('')}
+        ${m.bg ? `<path class="geo-bg" d="${m.bg}" fill-rule="evenodd"/>` : ''}<g class="geo-land">${land.join('')}</g><g>${marks.join('')}</g><g class="geo-lbs">${texts.join('')}</g></svg></div></div>
+        ${legend}<p class="geo-by" data-noi18n>© ${esc(m.by)}</p>`;
+    }
+    // the name of a place, written on the map
+    function tag(i, text) {
+      const svg = body.querySelector('.geo-svg'), s = S(), m = realMap(s); if (!svg || !m || !m.it[s.items[i].n]) return;
+      const d = m.it[s.items[i].n], vw = m.vb[2], t = document.createElementNS(SVG, 'text');
+      const half = text.length * vw * .011, x = Math.max(m.vb[0] + half, Math.min(m.vb[0] + vw - half, d[1]));
+      t.setAttribute('class', 'geo-lb tmp'); t.setAttribute('x', x); t.setAttribute('y', d[2] - (d[3] < vw * .04 ? vw * .05 : 0));
+      t.setAttribute('font-size', Math.round(vw * .036)); t.setAttribute('stroke-width', Math.round(vw * .009)); t.textContent = text;
+      svg.querySelector('.geo-lbs').appendChild(t);
+      const own = svg.querySelector(`.geo-lb[data-l="${i}"]`); if (own) own.classList.add('hid');
+    }
+    const untag = () => { body.querySelectorAll('.geo-lb.tmp').forEach(x => x.remove()); body.querySelectorAll('.geo-lb.hid').forEach(x => x.classList.remove('hid')); };
     function mapHtml(s, labels) {
+      const m = realMap(s);
+      if (m) return svgHtml(s, m, labels);
       const cols = s.cols || Math.max(...s.items.map(it => it.x)) + 1;
       const gs = groupsOf(s);
       const legend = gs.length > 1 && gs.length <= 10 ? `<div class="geo-legend">${gs.map(g => `<span><i style="--th:${hueOf(s, { g }, 0)}"></i>${esc(tn(g))}</span>`).join('')}</div>` : '';
@@ -68,7 +106,7 @@ window.ZBZGeo = function (cfg) {
     /* ---------- Explore ---------- */
     function info() {
       const s = S(), it = s.items[sel];
-      if (!it) { head.innerHTML = `<p class="geo-q">${esc(F(hasMap(s) ? 'Tap a tile to see what it is' : 'Tap a name to learn about it'))}</p><p class="geo-sub">${esc(F('{1} places to explore', s.items.length))}</p>`; return; }
+      if (!it) { head.innerHTML = `<p class="geo-q">${esc(F(hasMap(s) ? 'Tap a place to see what it is' : 'Tap a name to learn about it'))}</p><p class="geo-sub">${esc(F('{1} places to explore', s.items.length))}</p>`; return; }
       head.innerHTML = `${it.cc ? `<div class="geo-flag" aria-hidden="true">${flag(it.cc)}</div>` : ''}<p class="geo-q">${esc(nameOf(it))}</p>`
         + (it.cap ? `<p class="geo-sub">${esc(F(s.capLabel || 'Capital'))}: <b>${esc(tn(it.cap))}</b></p>` : '')
         + (it.g ? `<p class="geo-sub">${esc(F(s.groupLabel || 'Region'))}: <b>${esc(tn(it.g))}</b></p>` : '')
@@ -88,7 +126,8 @@ window.ZBZGeo = function (cfg) {
       if (mode === 'find') {
         q.ans = q.deck.pop();
         head.innerHTML = `<p class="geo-q">${esc(F('Where is {1}?', nameOf(s.items[q.ans])))}</p>${progress()}`;
-        body.querySelectorAll('.geo-t').forEach(b => { b.classList.remove('ok', 'no'); b.textContent = ''; });
+        body.querySelectorAll('[data-i]').forEach(b => { b.classList.remove('ok', 'no'); if (b.tagName === 'BUTTON') b.textContent = ''; });
+        untag();
         return;
       }
       // a question type this place can answer
@@ -124,7 +163,8 @@ window.ZBZGeo = function (cfg) {
     function judge(ok, el, rightEl, label) {
       q.locked = true;
       if (ok) { q.right++; api.add(10); api.sfx('point'); el.classList.add('ok'); api.pop(el, '#3ddc84', '+10'); }
-      else { api.sfx('bad'); el.classList.add('no'); if (rightEl) { rightEl.classList.add('ok'); if (label) rightEl.textContent = label; } }
+      else { api.sfx('bad'); el.classList.add('no'); if (rightEl) { rightEl.classList.add('ok'); if (label && rightEl.tagName === 'BUTTON') rightEl.textContent = label; } }
+      if (mode === 'find' && realMap(S())) { mark(q.ans, 'ok'); tag(q.ans, nameOf(S().items[q.ans])); }
       const sub = head.querySelector('.geo-sub'); if (sub) sub.textContent = F('Question {1} of {2} · {3} right', q.n, TOTAL, q.right);
       api.after(ok ? 700 : 1500, () => {
         if (q.n >= TOTAL) api.end(F('{1} of {2} right. {3}', q.right, TOTAL, F(q.right >= 8 ? 'You know your way around!' : 'Explore the map and try again.')));
@@ -145,18 +185,34 @@ window.ZBZGeo = function (cfg) {
       q = null;
       if (mode === 'explore') explore(); else startQuiz();
     }
+    // every element of a place (its shape and its ring) takes the class
+    const mark = (i, cls) => body.querySelectorAll(`[data-i="${i}"]`).forEach(x => x.classList.add(cls));
+    function setZoom(dir) {
+      const svg = body.querySelector('.geo-svg'), box = body.querySelector('.geo-scroll'); if (!svg) return;
+      const fx = (box.scrollLeft + box.clientWidth / 2) / box.scrollWidth, fy = (box.scrollTop + box.clientHeight / 2) / box.scrollHeight;
+      zoom = Math.max(1, Math.min(4, zoom + dir * (zoom + dir > 2 || zoom > 2 ? 1 : .5)));
+      svg.style.setProperty('--z', zoom);
+      box.scrollLeft = fx * box.scrollWidth - box.clientWidth / 2; box.scrollTop = fy * box.scrollHeight - box.clientHeight / 2;
+    }
+    api.on(wrap, 'keydown', e => {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.geo-svg [data-i]')) { e.preventDefault(); e.stopPropagation(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
+    });
     api.on(wrap, 'click', e => {
-      const b = e.target.closest('button'); if (!b || !wrap.contains(b)) return;
-      if (b.dataset.set !== undefined) { setI = +b.dataset.set; api.sfx('tap'); return render(); }
+      let b = e.target.closest('button, .geo-svg [data-i]'); if (!b || !wrap.contains(b)) return;
+      if (b.dataset.zoom) { api.sfx('tap'); return setZoom(+b.dataset.zoom); }
+      if (b.dataset.set !== undefined) { setI = +b.dataset.set; zoom = 1; api.sfx('tap'); return render(); }
       if (b.dataset.mode) { mode = b.dataset.mode; api.sfx('tap'); return render(); }
       if (b.dataset.i !== undefined) {
-        const i = +b.dataset.i;
+        const i = +b.dataset.i, real = b.tagName !== 'BUTTON';
+        if (real) b = body.querySelector(`.geo-t[data-i="${i}"]`);
         if (mode === 'explore') {
           body.querySelectorAll('.sel').forEach(x => x.classList.remove('sel'));
+          if (real) { mark(i, 'sel'); if (b.tagName === 'path') b.parentNode.appendChild(b); untag(); tag(i, nameOf(S().items[i])); }
           b.classList.add('sel'); sel = i; info(); api.sfx('tap');
           const k = setI + ':' + i; if (!seen.has(k)) { seen.add(k); api.add(1); }
         } else if (mode === 'find' && q && !q.locked) {
           const right = body.querySelector(`.geo-t[data-i="${q.ans}"]`);
+          if (real && i !== q.ans) mark(i, 'no');
           judge(i === q.ans, b, right, short(S().items[q.ans]));
         }
         return;
@@ -167,7 +223,7 @@ window.ZBZGeo = function (cfg) {
       }
     });
     api.key(k => { if (mode === 'quiz' && q && q.opts && !q.locked && k >= '1' && k <= '4') { const b = body.querySelector(`[data-o="${+k - 1}"]`); if (b) b.click(); } });
-    api.probe = () => ({ mode, modes: modesOf(S()), sets: cfg.sets.length, set: setI, n: q ? q.n : 0, locked: q ? q.locked : false, find: q && mode === 'find' ? q.ans : -1, opt: q && q.opts ? q.opts.findIndex(o => o.ok) : -1 });
+    api.probe = () => ({ count: S().items.length, mode, modes: modesOf(S()), sets: cfg.sets.length, set: setI, n: q ? q.n : 0, locked: q ? q.locked : false, find: q && mode === 'find' ? q.ans : -1, opt: q && q.opts ? q.opts.findIndex(o => o.ok) : -1 });
     render();
   } });
 };
