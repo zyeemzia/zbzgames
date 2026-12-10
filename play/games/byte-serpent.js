@@ -48,13 +48,18 @@ ZBZ.register({ start(api) {
     const { W, H, c, ox, oy } = geo(), k = Math.min(1, acc / step);
     api.bg(ctx, W, H);
     ctx.fillStyle = api.c.dark ? 'rgba(10,14,40,.55)' : 'rgba(255,255,255,.6)'; api.rr(ctx, ox - 4, oy - 4, N * c + 8, N * c + 8, 14); ctx.fill();
-    ctx.strokeStyle = api.c.line; ctx.lineWidth = 1; ctx.beginPath();
-    for (let i = 1; i < N; i++) { ctx.moveTo(ox + i * c, oy); ctx.lineTo(ox + i * c, oy + N * c); ctx.moveTo(ox, oy + i * c); ctx.lineTo(ox + N * c, oy + i * c); }
-    ctx.stroke();
+    // a circuit board: chequered cells, solder dots, and a lit frame
+    ctx.fillStyle = api.c.dark ? 'rgba(120,255,220,.045)' : 'rgba(15,95,85,.06)';
+    for (let yy = 0; yy < N; yy++) for (let xx = yy % 2; xx < N; xx += 2) ctx.fillRect(ox + xx * c, oy + yy * c, c, c);
+    ctx.fillStyle = api.c.dark ? 'rgba(120,255,220,.22)' : 'rgba(15,95,85,.25)';
+    for (let yy = 1; yy < N; yy++) for (let xx = 1; xx < N; xx++) if ((xx * 7 + yy * 3) % 5 === 0) ctx.fillRect(ox + xx * c - 1, oy + yy * c - 1, 2, 2);
+    ctx.strokeStyle = '#3ddcc0'; ctx.lineWidth = 2; ctx.shadowColor = '#3ddcc0'; ctx.shadowBlur = 12; api.rr(ctx, ox - 4, oy - 4, N * c + 8, N * c + 8, 14); ctx.stroke(); ctx.shadowBlur = 0;
     // the bit
     const fr = c * (.3 + .05 * Math.sin(t * 6)), fx = ox + (food[0] + .5) * c, fy = oy + (food[1] + .5) * c;
     ctx.fillStyle = '#e2b95c'; ctx.shadowColor = '#e2b95c'; ctx.shadowBlur = 16;
     ctx.save(); ctx.translate(fx, fy); ctx.rotate(Math.PI / 4 + t); api.rr(ctx, -fr, -fr, fr * 2, fr * 2, fr * .35); ctx.fill(); ctx.restore(); ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.arc(fx - fr * .3, fy - fr * .3, fr * .28, 0, 7); ctx.fill();
+    ctx.strokeStyle = `rgba(226,185,92,${.6 - (t % 1) * .6})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(fx, fy, c * (.4 + (t % 1) * .5), 0, 7); ctx.stroke();
     // the serpent, eased between cells (a wrap jumps instead of sliding across the grid)
     for (let i = snake.length - 1; i >= 0; i--) {
       const s = snake[i], p = prev[i] || s;
@@ -64,10 +69,15 @@ ZBZ.register({ start(api) {
       ctx.fillStyle = i ? `hsl(${170 + i * 2.5},85%,${Math.max(34, 58 - i * .6)}%)` : (api.c.dark ? '#eafff9' : '#0f5f55');
       if (!i) { ctx.shadowColor = '#3ddcc0'; ctx.shadowBlur = 14; }
       api.rr(ctx, x, y, sz, sz, c * .32); ctx.fill(); ctx.shadowBlur = 0;
+      // scales: a gloss on top of every segment, a dark belly line under it
+      ctx.fillStyle = 'rgba(255,255,255,.3)'; api.rr(ctx, x + sz * .16, y + sz * .1, sz * .68, sz * .3, sz * .15); ctx.fill();
+      ctx.fillStyle = 'rgba(0,30,40,.2)'; api.rr(ctx, x + sz * .12, y + sz * .72, sz * .76, sz * .18, sz * .09); ctx.fill();
       if (!i) {
         ctx.fillStyle = api.c.dark ? '#0b0e24' : '#fff';
         const ex = dir[1] ? c * .22 : 0, ey = dir[0] ? c * .22 : 0, hx = x + sz / 2 + dir[0] * c * .16, hy = y + sz / 2 + dir[1] * c * .16;
         ctx.beginPath(); ctx.arc(hx - ex, hy - ey, c * .09, 0, 7); ctx.arc(hx + ex, hy + ey, c * .09, 0, 7); ctx.fill();
+        // a flicking tongue
+        if (Math.sin(t * 9) > 0) { const tx0 = x + sz / 2 + dir[0] * sz * .5, ty0 = y + sz / 2 + dir[1] * sz * .5; ctx.strokeStyle = '#ff5470'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(tx0, ty0); ctx.lineTo(tx0 + dir[0] * c * .32, ty0 + dir[1] * c * .32); ctx.stroke(); }
       }
     }
     ctx.fillStyle = api.c.ink2; ctx.font = '700 15px Rajdhani,sans-serif'; ctx.textAlign = 'left';

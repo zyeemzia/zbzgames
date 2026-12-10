@@ -54,14 +54,22 @@ ZBZ.register({ start(api) {
       b.hit = Math.max(0, b.hit - dt * 5);
       const g = ctx.createLinearGradient(0, y, 0, y + bh);
       if (b.hp > 1) { g.addColorStop(0, '#ffe08a'); g.addColorStop(1, '#c8922f'); } else { g.addColorStop(0, `hsl(${hue},92%,${66 + b.hit * 20}%)`); g.addColorStop(1, `hsl(${hue + 16},82%,46%)`); }
-      ctx.fillStyle = g; api.rr(ctx, x, y, bw - 4, bh - 4, 5); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(x + 3, y + 2, bw - 10, 3);
+      ctx.shadowColor = b.hp > 1 ? '#ffd23f' : `hsl(${hue},95%,60%)`; ctx.shadowBlur = 8 + b.hit * 14;
+      ctx.fillStyle = g; api.rr(ctx, x, y, bw - 4, bh - 4, 5); ctx.fill(); ctx.shadowBlur = 0;
+      // bevel: light along the top, shade along the bottom, a glint that slides across
+      ctx.fillStyle = 'rgba(255,255,255,.4)'; api.rr(ctx, x + 3, y + 2, bw - 10, 3, 1.5); ctx.fill();
+      ctx.fillStyle = 'rgba(0,0,40,.28)'; api.rr(ctx, x + 2, y + bh - 9, bw - 8, 4, 2); ctx.fill();
+      if (b.hp > 1) { ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.5; api.rr(ctx, x + 4, y + 4, bw - 12, bh - 12, 3); ctx.stroke(); }
+      const gl = ((api.time() * 90 + b.c * 40 + b.r * 25) % (W * 1.6)) - x; if (gl > 0 && gl < bw - 14) { ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(x + gl, y + 1, 7, bh - 6); }
     }
     trail.push([ball.x, ball.y]); if (trail.length > 10) trail.shift();
     trail.forEach(([x, y], i) => { ctx.fillStyle = `rgba(86,224,255,${i / trail.length * .35})`; ctx.beginPath(); ctx.arc(x, y, R * i / trail.length, 0, 7); ctx.fill(); });
-    ctx.fillStyle = api.c.dark ? '#fff' : '#2b2f6b'; ctx.shadowColor = '#56e0ff'; ctx.shadowBlur = 16;
-    api.rr(ctx, px - pw / 2, py, pw, 11, 6); ctx.fill();
-    ctx.beginPath(); ctx.arc(ball.x, ball.y, R, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+    const pg = ctx.createLinearGradient(0, py, 0, py + 13); pg.addColorStop(0, '#ffffff'); pg.addColorStop(.5, api.c.dark ? '#b9c6ff' : '#5a64c8'); pg.addColorStop(1, api.c.dark ? '#5c6ad0' : '#2b2f6b');
+    ctx.fillStyle = pg; ctx.shadowColor = '#56e0ff'; ctx.shadowBlur = 16; api.rr(ctx, px - pw / 2, py, pw, 13, 6.5); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.fillStyle = '#56e0ff'; api.rr(ctx, px - pw / 2, py, 12, 13, 6.5); ctx.fill(); api.rr(ctx, px + pw / 2 - 12, py, 12, 13, 6.5); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.7)'; api.rr(ctx, px - pw / 2 + 14, py + 2, pw - 28, 2.5, 1.2); ctx.fill();
+    const bl = ctx.createRadialGradient(ball.x - 2, ball.y - 2, 1, ball.x, ball.y, R); bl.addColorStop(0, '#ffffff'); bl.addColorStop(1, '#56e0ff');
+    ctx.fillStyle = bl; ctx.shadowColor = '#56e0ff'; ctx.shadowBlur = 18; ctx.beginPath(); ctx.arc(ball.x, ball.y, R, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
     ctx.fillStyle = api.c.ink2; ctx.font = '700 16px Rajdhani,sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     ctx.fillText('Level ' + level, 12, 30);
     for (let i = 0; i < 3; i++) { ctx.globalAlpha = i < lives ? 1 : .2; ctx.fillStyle = '#56e0ff'; ctx.beginPath(); ctx.arc(W - 20 - i * 20, 24, 6, 0, 7); ctx.fill(); }

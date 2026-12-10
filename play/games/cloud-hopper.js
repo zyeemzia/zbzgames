@@ -46,13 +46,27 @@ ZBZ.register({ start(api) {
     best = Math.max(best, Math.floor(-y / 20));
     api.score(best + bonus);
     plats = plats.filter(p => p.y < cam + H + 60);
-    api.bg(ctx, W, H);
+    // the sky deepens as you climb: day blue, then dusk, then stars
+    const dk = api.c.dark, up = Math.min(1, best / 400), sk = ctx.createLinearGradient(0, 0, 0, H);
+    if (dk) { sk.addColorStop(0, `hsl(${235 + up * 25},60%,${14 - up * 8}%)`); sk.addColorStop(1, `hsl(${220 + up * 40},55%,${30 - up * 14}%)`); }
+    else { sk.addColorStop(0, `hsl(${205 + up * 40},80%,${62 - up * 22}%)`); sk.addColorStop(1, `hsl(${195 + up * 130},85%,${86 - up * 12}%)`); }
+    ctx.fillStyle = sk; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#fff'; for (let i = 0; i < 46; i++) { ctx.globalAlpha = (dk ? .25 + up * .6 : up * .7) * (.4 + .6 * Math.abs(Math.sin(t + i * 2.1))); const sy = (((i * 71.3) - cam * .05) % H + H) % H; ctx.fillRect((i * 137.5) % W, sy, 1.6, 1.6); }
+    ctx.globalAlpha = 1;
+    // far clouds drift past slowly behind the ones you can stand on
+    for (let i = 0; i < 6; i++) { const cs = .8 + (i % 3) * .45, cx2 = ((i * 211 + t * (6 + i * 2)) % (W + 240)) - 120, cy2 = (((i * 173) - cam * (.12 + i * .03)) % (H + 160) + H + 160) % (H + 160) - 80; ctx.fillStyle = dk ? 'rgba(170,185,255,.09)' : 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.arc(cx2, cy2, 24 * cs, 0, 7); ctx.arc(cx2 + 28 * cs, cy2 - 12 * cs, 30 * cs, 0, 7); ctx.arc(cx2 + 60 * cs, cy2, 24 * cs, 0, 7); ctx.arc(cx2 + 30 * cs, cy2 + 8 * cs, 28 * cs, 0, 7); ctx.fill(); }
     for (const p of plats) {
       if (p.gone) continue;
       const py = p.y - cam, col = p.kind === 'move' ? [190, 90, 62] : p.kind === 'crumble' ? [335, 85, 70] : api.c.dark ? [230, 60, 86] : [225, 55, 72];
-      const g = ctx.createLinearGradient(0, py, 0, py + 16); g.addColorStop(0, `hsl(${col[0]},${col[1]}%,${col[2]}%)`); g.addColorStop(1, `hsl(${col[0]},${col[1]}%,${col[2] - 20}%)`);
-      ctx.fillStyle = g; ctx.shadowColor = `hsla(${col[0]},90%,60%,.6)`; ctx.shadowBlur = 12; api.rr(ctx, p.x - p.w / 2, py, p.w, 15, 7.5); ctx.fill(); ctx.shadowBlur = 0;
-      ctx.fillStyle = 'rgba(255,255,255,.5)'; api.rr(ctx, p.x - p.w / 2 + 7, py + 3, p.w - 14, 3, 1.5); ctx.fill();
+      // a real cloud: a row of puffs with a flat top to land on, lit from above
+      const n = Math.max(3, Math.round(p.w / 22)), g = ctx.createLinearGradient(0, py - 8, 0, py + 24);
+      g.addColorStop(0, p.kind === 'plain' ? '#ffffff' : `hsl(${col[0]},${col[1]}%,${Math.min(92, col[2] + 16)}%)`); g.addColorStop(1, `hsl(${col[0]},${col[1]}%,${col[2] - 18}%)`);
+      ctx.fillStyle = 'rgba(0,0,40,.16)'; ctx.beginPath(); ctx.ellipse(p.x, py + 24, p.w * .46, 5, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = g; ctx.shadowColor = `hsla(${col[0]},90%,70%,.5)`; ctx.shadowBlur = 10; ctx.beginPath();
+      for (let i = 0; i < n; i++) { const ux = p.x - p.w / 2 + p.w * (i + .5) / n, ur = p.w / n * (.78 + .22 * Math.sin(i * 2.3 + p.y)); ctx.moveTo(ux + ur, py + 9); ctx.arc(ux, py + 9, ur, 0, 7); }
+      ctx.fill(); ctx.shadowBlur = 0;
+      api.rr(ctx, p.x - p.w / 2, py, p.w, 14, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.6)'; api.rr(ctx, p.x - p.w / 2 + 8, py + 2, p.w - 16, 3, 1.5); ctx.fill();
       if (p.kind === 'crumble') { ctx.strokeStyle = 'rgba(8,10,30,.4)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(p.x - 6, py + 2); ctx.lineTo(p.x, py + 8); ctx.lineTo(p.x - 3, py + 14); ctx.stroke(); }
       if (p.spring) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(p.x - 8, py); ctx.lineTo(p.x + 8, py - 4); ctx.lineTo(p.x - 8, py - 8); ctx.lineTo(p.x + 8, py - 12); ctx.stroke(); }
       if (p.star && !p.got) {
@@ -66,7 +80,13 @@ ZBZ.register({ start(api) {
     const py = y - cam, sq = 1 - squash * .22, st = 1 + squash * .18;
     ctx.save(); ctx.translate(x, py + 18); ctx.scale(st, sq);
     const g = ctx.createRadialGradient(-5, -24, 2, 0, -18, 20); g.addColorStop(0, `hsl(${api.hue},95%,82%)`); g.addColorStop(1, `hsl(${api.hue},85%,52%)`);
+    // little feet that tuck up while rising, and ears on top
+    const tuck = vy < 0 ? 3 : 0; ctx.fillStyle = `hsl(${api.hue},80%,40%)`; ctx.beginPath(); ctx.ellipse(-8, -1 - tuck, 6, 4, 0, 0, 7); ctx.ellipse(8, -1 - tuck, 6, 4, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = `hsl(${api.hue},90%,62%)`; ctx.beginPath(); ctx.arc(-11, -33, 5, 0, 7); ctx.arc(11, -33, 5, 0, 7); ctx.fill();
     ctx.fillStyle = g; ctx.shadowColor = `hsl(${api.hue},95%,60%)`; ctx.shadowBlur = 16; ctx.beginPath(); ctx.arc(0, -18, 18, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.ellipse(-7, -27, 6, 3.5, -.6, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,120,160,.55)'; ctx.beginPath(); ctx.arc(face * 6 - 11, -15, 3, 0, 7); ctx.arc(face * 6 + 11, -15, 3, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#12163a'; ctx.lineWidth = 1.6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(face * 6, -15, 3.2, .15 * Math.PI, .85 * Math.PI); ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(face * 6 - 5, -22, 4.6, 0, 7); ctx.arc(face * 6 + 5, -22, 4.6, 0, 7); ctx.fill();
     ctx.fillStyle = '#12163a'; ctx.beginPath(); ctx.arc(face * 7.5 - 5, -22 + Math.max(-1.5, Math.min(1.5, vy / 400)), 2.2, 0, 7); ctx.arc(face * 7.5 + 5, -22 + Math.max(-1.5, Math.min(1.5, vy / 400)), 2.2, 0, 7); ctx.fill();
     ctx.restore();
