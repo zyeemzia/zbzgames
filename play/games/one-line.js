@@ -79,24 +79,47 @@ ZBZ.register({ start(api) {
     ctx.fillStyle = api.c.dark ? 'rgba(255,255,255,.1)' : 'rgba(20,30,90,.1)'; api.rr(ctx, 16, 42, W - 32, 8, 4); ctx.fill();
     const k = Math.max(0, timeLeft / TIME);
     ctx.fillStyle = k > .5 ? '#3ddc84' : k > .22 ? '#ffd23f' : '#ff5470'; api.rr(ctx, 16, 42, Math.max(8, (W - 32) * k), 8, 4); ctx.fill();
-    const on = new Set(path), pad = Math.max(2, c * .05);
+    const on = new Set(path), pad = Math.max(2, c * .05), dk = api.c.dark, bs = c * n, cs = c - pad * 2;
+    // the board: a framed panel lying on the table, with a shadow under it
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; api.rr(ctx, ox - 8, oy - 2, bs + 16, bs + 15, c * .26); ctx.fill();
+    const pn = ctx.createLinearGradient(0, oy - 8, 0, oy + bs + 8); pn.addColorStop(0, dk ? '#262e66' : '#ffffff'); pn.addColorStop(1, dk ? '#12163a' : '#dde4fb');
+    ctx.fillStyle = pn; api.rr(ctx, ox - 8, oy - 8, bs + 16, bs + 16, c * .26); ctx.fill();
+    ctx.strokeStyle = dk ? 'rgba(255,255,255,.18)' : 'rgba(40,60,140,.22)'; ctx.lineWidth = 1.5; ctx.stroke();
+    // squares: sunk sockets that light up when the line passes, and raised red blocks that bar the way
     for (let i = 0; i < n * n; i++) {
       const x = ox + (i % n) * c + pad, y = oy + Math.floor(i / n) * c + pad;
-      api.rr(ctx, x, y, c - pad * 2, c - pad * 2, c * .2);
-      if (walls.has(i)) { ctx.fillStyle = api.c.dark ? 'rgba(255,84,112,.16)' : 'rgba(225,29,72,.13)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,84,112,.55)'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]); ctx.stroke(); ctx.setLineDash([]); }
-      else { ctx.fillStyle = on.has(i) ? `hsla(${api.hue},85%,58%,${api.c.dark ? .3 : .24})` : (api.c.dark ? 'rgba(255,255,255,.07)' : 'rgba(20,30,90,.07)'); ctx.fill(); }
+      if (walls.has(i)) {
+        ctx.fillStyle = 'rgba(0,0,0,.3)'; api.rr(ctx, x, y + 3, cs, cs, c * .2); ctx.fill();
+        ctx.fillStyle = dk ? '#7c2b44' : '#e8728c'; api.rr(ctx, x, y, cs, cs, c * .2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.16)'; api.rr(ctx, x, y, cs, cs * .34, c * .2); ctx.fill();
+        ctx.strokeStyle = dk ? 'rgba(255,150,170,.6)' : 'rgba(150,20,50,.55)'; ctx.lineWidth = Math.max(2, c * .05); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x + cs * .34, y + cs * .34); ctx.lineTo(x + cs * .66, y + cs * .66); ctx.moveTo(x + cs * .66, y + cs * .34); ctx.lineTo(x + cs * .34, y + cs * .66); ctx.stroke(); ctx.lineCap = 'butt';
+      } else {
+        ctx.fillStyle = dk ? 'rgba(0,0,0,.42)' : 'rgba(30,40,110,.2)'; api.rr(ctx, x, y, cs, cs, c * .2); ctx.fill();
+        ctx.fillStyle = dk ? '#1b2150' : '#f1f4ff'; api.rr(ctx, x, y + 2, cs, cs - 2, c * .2); ctx.fill();
+        if (on.has(i)) { ctx.fillStyle = `hsla(${api.hue},85%,58%,${dk ? .38 : .3})`; api.rr(ctx, x, y + 2, cs, cs - 2, c * .2); ctx.fill(); }
+        else { ctx.fillStyle = dk ? 'rgba(255,255,255,.14)' : 'rgba(30,40,110,.16)'; ctx.beginPath(); ctx.arc(x + cs / 2, y + cs / 2 + 1, Math.max(1.5, c * .045), 0, 7); ctx.fill(); }
+      }
     }
     const P = i => [ox + (i % n + .5) * c, oy + (Math.floor(i / n) + .5) * c];
-    // the line itself
+    // the line itself: a glossy cord with a shadow below and a bright thread along its top
+    const trace = () => { ctx.beginPath(); path.forEach((i, j) => { const [x, y] = P(i); if (j) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); }, lw = Math.max(6, c * .24);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.strokeStyle = `hsl(${api.hue},90%,${api.c.dark ? 66 : 52}%)`; ctx.shadowColor = `hsl(${api.hue},95%,62%)`; ctx.shadowBlur = 12 + glow * 26; ctx.lineWidth = Math.max(6, c * .24);
-    ctx.beginPath(); path.forEach((i, j) => { const [x, y] = P(i); if (j) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
-    if (path.length > 1) ctx.stroke();
-    ctx.shadowBlur = 0;
-    const [sx, sy] = P(path[0]), [hx, hy] = P(path[path.length - 1]);
-    ctx.fillStyle = `hsl(${api.hue},90%,${api.c.dark ? 66 : 52}%)`; ctx.beginPath(); ctx.arc(sx, sy, c * .2, 0, 7); ctx.fill();
-    ctx.fillStyle = '#ffd23f'; ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 16; ctx.beginPath(); ctx.arc(hx, hy, c * (.2 + .03 * Math.sin(api.time() * 6)), 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+    if (path.length > 1) {
+      ctx.save(); ctx.translate(0, lw * .22); ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = lw; trace(); ctx.stroke(); ctx.restore();
+      ctx.strokeStyle = `hsl(${api.hue},90%,${dk ? 66 : 52}%)`; ctx.shadowColor = `hsl(${api.hue},95%,62%)`; ctx.shadowBlur = 12 + glow * 26; ctx.lineWidth = lw; trace(); ctx.stroke(); ctx.shadowBlur = 0;
+      ctx.save(); ctx.translate(0, -lw * .2); ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = lw * .2; trace(); ctx.stroke(); ctx.restore();
+    }
+    ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+    // the starting knot and the golden head that leads the line
+    const [sx, sy] = P(path[0]), [hx, hy] = P(path[path.length - 1]), hr = c * (.2 + .03 * Math.sin(api.time() * 6));
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.arc(sx, sy + c * .04, c * .2, 0, 7); ctx.fill();
+    ctx.fillStyle = `hsl(${api.hue},90%,${dk ? 66 : 52}%)`; ctx.beginPath(); ctx.arc(sx, sy, c * .2, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = Math.max(1.5, c * .035); ctx.beginPath(); ctx.arc(sx, sy, c * .12, 0, 7); ctx.stroke();
+    const hg = ctx.createRadialGradient(hx - hr * .35, hy - hr * .4, hr * .08, hx, hy, hr); hg.addColorStop(0, '#fffbe0'); hg.addColorStop(.5, '#ffd23f'); hg.addColorStop(1, '#f08c00');
+    ctx.fillStyle = hg; ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 16; ctx.beginPath(); ctx.arc(hx, hy, hr, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(150,80,0,.6)'; ctx.lineWidth = 1; ctx.stroke();
     ctx.fillStyle = 'rgba(8,10,30,.75)'; ctx.beginPath(); ctx.arc(hx, hy, c * .07, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(hx - hr * .38, hy - hr * .42, hr * .16, 0, 7); ctx.fill();
     if (timeLeft <= 0) api.end(`You finished ${level - 1} line${level === 2 ? '' : 's'}.`);
   });
 } });

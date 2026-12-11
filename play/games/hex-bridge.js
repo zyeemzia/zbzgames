@@ -37,13 +37,34 @@ ZBZ.register({ start(api) {
     const W = w(), H = h(), dark = api.c.dark, g = geo(); t += dt; api.bg(ctx, W, H);
     const hex = (cx, cy, r) => { ctx.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } ctx.closePath(); };
     // the four coloured sides
-    const c0 = centre(0), c1 = centre(N - 1), c2 = centre(N * N - N), c3 = centre(N * N - 1), pad = g.R * 1.5; ctx.lineWidth = g.R * .5; ctx.lineCap = 'round';
+    const c0 = centre(0), c1 = centre(N - 1), c2 = centre(N * N - N), c3 = centre(N * N - 1), pad = g.R * 1.5;
+    // a river under the board: each side's colour glows from its two banks, and slow ripples cross the water
+    const mxb = (c0[0] + c3[0]) / 2, myb = (c0[1] + c3[1]) / 2, span = Math.max(W, H) * .6;
+    [[0, myb, '86,224,255'], [W, myb, '86,224,255'], [mxb, 0, '255,94,168'], [mxb, H, '255,94,168']].forEach(q => { const gl = ctx.createRadialGradient(q[0], q[1], 0, q[0], q[1], span); gl.addColorStop(0, `rgba(${q[2]},${dark ? .2 : .26})`); gl.addColorStop(1, `rgba(${q[2]},0)`); ctx.fillStyle = gl; ctx.fillRect(0, 0, W, H); });
+    ctx.strokeStyle = dark ? 'rgba(170,200,255,.1)' : 'rgba(60,90,190,.13)'; ctx.lineWidth = 1.5; ctx.lineCap = 'round'; ctx.beginPath();
+    for (let i = 0; i < 16; i++) { const rx = ((i * 137.5 + t * (6 + i % 4 * 3)) % (W + 80)) - 40, ry = 36 + (i * 71.3) % Math.max(1, H - 60), rl = 14 + (i * 13) % 22; ctx.moveTo(rx - rl, ry); ctx.quadraticCurveTo(rx, ry - 4, rx + rl, ry); } ctx.stroke();
+    // the slab the hexes are set in, with a shadow under it and a lit upper edge
+    const slab = oy2 => { ctx.beginPath(); ctx.moveTo(c0[0], c0[1] + oy2); ctx.lineTo(c1[0], c1[1] + oy2); ctx.lineTo(c3[0], c3[1] + oy2); ctx.lineTo(c2[0], c2[1] + oy2); ctx.closePath(); };
+    ctx.lineJoin = 'round'; ctx.lineWidth = g.R * 4.3; ctx.strokeStyle = ctx.fillStyle = 'rgba(0,0,0,.28)'; slab(g.R * .35); ctx.stroke(); ctx.fill();
+    const sl = ctx.createLinearGradient(0, c0[1] - pad, 0, c3[1] + pad); sl.addColorStop(0, dark ? '#232a66' : '#dfe4fb'); sl.addColorStop(1, dark ? '#0e1236' : '#b4bfec');
+    ctx.strokeStyle = ctx.fillStyle = sl; slab(0); ctx.stroke(); ctx.fill();
+    ctx.lineWidth = g.R * 4.3 - 3; ctx.strokeStyle = dark ? 'rgba(160,175,255,.16)' : 'rgba(255,255,255,.7)'; slab(-1.5); ctx.stroke(); ctx.lineWidth = g.R * 4.3 - 6; ctx.strokeStyle = sl; slab(0); ctx.stroke(); ctx.lineJoin = 'miter';
+    ctx.lineWidth = g.R * .5; ctx.lineCap = 'round';
     ctx.strokeStyle = 'rgba(255,94,168,.75)'; ctx.beginPath(); ctx.moveTo(c0[0], c0[1] - pad); ctx.lineTo(c1[0], c1[1] - pad); ctx.moveTo(c2[0], c2[1] + pad); ctx.lineTo(c3[0], c3[1] + pad); ctx.stroke();
     ctx.strokeStyle = 'rgba(86,224,255,.8)'; ctx.beginPath(); ctx.moveTo(c0[0] - pad, c0[1]); ctx.lineTo(c2[0] - pad, c2[1]); ctx.moveTo(c1[0] + pad, c1[1]); ctx.lineTo(c3[0] + pad, c3[1]); ctx.stroke();
+    // a bright core along each rail so they read as lit tubes
+    ctx.lineWidth = g.R * .14; ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.moveTo(c0[0], c0[1] - pad); ctx.lineTo(c1[0], c1[1] - pad); ctx.moveTo(c2[0], c2[1] + pad); ctx.lineTo(c3[0], c3[1] + pad); ctx.moveTo(c0[0] - pad, c0[1]); ctx.lineTo(c2[0] - pad, c2[1]); ctx.moveTo(c1[0] + pad, c1[1]); ctx.lineTo(c3[0] + pad, c3[1]); ctx.stroke(); ctx.lineCap = 'butt';
+    const edge = (cx, cy, r, k0) => { ctx.beginPath(); for (let k = k0; k <= k0 + 2; k++) { const a = Math.PI / 6 + k * Math.PI / 3; ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } ctx.stroke(); };
     for (let i = 0; i < N * N; i++) {
       const [cx, cy] = centre(i), v = b[i], on = winPath.includes(i);
       ctx.fillStyle = dark ? '#1a2050' : '#eef1ff'; hex(cx, cy, g.R * .96); ctx.fill(); ctx.strokeStyle = dark ? 'rgba(140,155,255,.35)' : 'rgba(60,80,170,.3)'; ctx.lineWidth = 1.5; ctx.stroke();
+      // each cell is a pressed tile: lit along the top, shaded along the bottom, with a socket for a stone
+      ctx.lineWidth = 1.5; ctx.strokeStyle = dark ? 'rgba(190,200,255,.3)' : 'rgba(255,255,255,.95)'; edge(cx, cy, g.R * .84, 3); ctx.strokeStyle = dark ? 'rgba(0,0,0,.45)' : 'rgba(60,80,170,.25)'; edge(cx, cy, g.R * .84, 0);
+      if (!v) { ctx.fillStyle = dark ? 'rgba(0,0,0,.28)' : 'rgba(60,80,170,.1)'; ctx.beginPath(); ctx.arc(cx, cy + 1, g.R * .3, 0, 7); ctx.fill(); ctx.strokeStyle = dark ? 'rgba(160,175,255,.18)' : 'rgba(255,255,255,.9)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy + 1, g.R * .3, .3, 2.8); ctx.stroke(); }
+      else { ctx.fillStyle = 'rgba(0,0,0,.35)'; hex(cx + 1, cy + g.R * .12, g.R * .7); ctx.fill(); }
       if (v) { const c = v === ME ? ['#ffffff', '#56e0ff', '#0b7ea3'] : ['#ffffff', '#ff7db8', '#b3246a'], r = g.R * .7, gr = ctx.createRadialGradient(cx - r * .3, cy - r * .35, r * .1, cx, cy, r); gr.addColorStop(0, c[0]); gr.addColorStop(.4, c[1]); gr.addColorStop(1, c[2]); ctx.fillStyle = gr; ctx.shadowColor = c[1]; ctx.shadowBlur = on ? 22 : 8; hex(cx, cy, r); ctx.fill(); ctx.shadowBlur = 0; if (on) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3; ctx.stroke(); } else if (i === last) { ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2; ctx.stroke(); } }
+      // a cut facet and a glint on every stone
+      if (v) { const r = g.R * .7; ctx.fillStyle = 'rgba(255,255,255,.2)'; hex(cx - r * .1, cy - r * .12, r * .58); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.22)'; ctx.lineWidth = 1; hex(cx, cy, r * .98); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.ellipse(cx - r * .3, cy - r * .42, r * .2, r * .08, -.5, 0, 7); ctx.fill(); }
       if (i === kb) { ctx.strokeStyle = '#56e0ff'; ctx.lineWidth = 3; hex(cx, cy, g.R * .96); ctx.stroke(); }
     }
     ctx.font = '700 17px Rajdhani,sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = '#56e0ff'; ctx.fillText('You: left ↔ right', 14, 20); ctx.textAlign = 'right'; ctx.fillStyle = '#ff5ea8'; ctx.fillText('Bot: top ↕ bottom', W - 14, 20);

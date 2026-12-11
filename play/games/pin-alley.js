@@ -47,22 +47,47 @@ ZBZ.register({ start(api) {
     const bg = ctx.createLinearGradient(0, 0, 0, H); if (dark) { bg.addColorStop(0, '#05061a'); bg.addColorStop(1, '#0d1130'); } else { bg.addColorStop(0, '#dfe7ff'); bg.addColorStop(1, '#f6f1ff'); } ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     const glow = ctx.createRadialGradient(W / 2, hz, 0, W / 2, hz, W * .6); glow.addColorStop(0, `hsla(${hue},95%,60%,${dark ? .45 : .3})`); glow.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H * .7);
     const quad = (x0, x1, z0, z1) => { ctx.beginPath(); ctx.moveTo(X(x0, z0), Y(z0)); ctx.lineTo(X(x1, z0), Y(z0)); ctx.lineTo(X(x1, z1), Y(z1)); ctx.lineTo(X(x0, z1), Y(z1)); ctx.closePath(); };
+    // the hall floor either side, with the next lanes fading into the dark
+    const pt = Y(1.08) - near * .34, pl = X(-1.3, 1.08), pw0 = X(1.3, 1.08) - pl, mh = near * .17;
+    const fl = ctx.createLinearGradient(0, Y(1.08), 0, H); fl.addColorStop(0, dark ? '#070818' : '#aab2dc'); fl.addColorStop(1, dark ? '#191c44' : '#e6e9fa'); ctx.fillStyle = fl; ctx.fillRect(0, Y(1.08), W, H - Y(1.08));
+    ctx.globalAlpha = dark ? .3 : .45; ctx.fillStyle = dark ? '#8a6030' : '#e8c48c'; quad(-3.9, -1.75, -.2, 1.08); ctx.fill(); quad(1.75, 3.9, -.2, 1.08); ctx.fill(); ctx.globalAlpha = 1;
+    // the back wall: pin decks in shadow under a lit panel with running lights
+    ctx.fillStyle = dark ? '#090b22' : '#4a5080'; ctx.fillRect(0, pt, W, Y(1.08) - pt);
+    const mg = ctx.createLinearGradient(0, pt - mh, 0, pt); mg.addColorStop(0, `hsl(${hue},60%,${dark ? 24 : 42}%)`); mg.addColorStop(1, `hsl(${hue},65%,${dark ? 12 : 28}%)`); ctx.fillStyle = mg; ctx.fillRect(0, pt - mh, W, mh);
+    ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(0, pt - mh, W, 1.5);
+    for (let i = -2; i <= 2; i++) { const cx = W / 2 + i * pw0 * .19, cy = pt - mh / 2, s = mh * .24; ctx.globalAlpha = Math.floor(t * 2 + i + 10) % 3 ? .3 : 1; ctx.fillStyle = `hsl(${(hue + 180) % 360},95%,72%)`; ctx.beginPath(); ctx.moveTo(cx, cy - s); ctx.lineTo(cx + s, cy); ctx.lineTo(cx, cy + s); ctx.lineTo(cx - s, cy); ctx.closePath(); ctx.fill(); }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = `hsl(${hue},95%,68%)`; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 10; ctx.fillRect(0, pt - 2, W, 3); ctx.shadowBlur = 0;
     ctx.fillStyle = dark ? '#0a0c20' : '#3a3f66'; quad(-1.22, 1.22, -.2, 1.08); ctx.fill();      // gutters
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; quad(-1.22, -1.1, -.2, 1.08); ctx.fill(); quad(1.1, 1.22, -.2, 1.08); ctx.fill();
     const wood = ctx.createLinearGradient(0, Y(1.08), 0, Y(-.2)); wood.addColorStop(0, dark ? '#5a3f22' : '#d9a868'); wood.addColorStop(1, dark ? '#a8763a' : '#f3cf96'); ctx.fillStyle = wood; quad(-1, 1, -.2, 1.08); ctx.fill();
     ctx.strokeStyle = dark ? 'rgba(0,0,0,.25)' : 'rgba(120,70,20,.22)'; ctx.lineWidth = 1; for (let i = -4; i <= 4; i++) { ctx.beginPath(); ctx.moveTo(X(i / 5, -.2), Y(-.2)); ctx.lineTo(X(i / 5, 1.08), Y(1.08)); ctx.stroke(); }
+    // polish: the far lights mirrored in the oiled boards, a sheen down the middle, and the foul line
+    const sh = ctx.createLinearGradient(0, Y(1.08), 0, Y(.35)); sh.addColorStop(0, `hsla(${hue},95%,70%,${dark ? .4 : .3})`); sh.addColorStop(1, `hsla(${hue},95%,70%,0)`); ctx.fillStyle = sh; quad(-1, 1, .35, 1.08); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.08)'; quad(-.4, .4, -.2, 1.08); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.07)'; quad(-.16, .16, -.2, 1.08); ctx.fill();
+    ctx.strokeStyle = dark ? 'rgba(10,8,20,.7)' : 'rgba(90,50,15,.6)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(X(-1, .12), Y(.12)); ctx.lineTo(X(1, .12), Y(.12)); ctx.stroke();
     ctx.fillStyle = `hsla(${hue},95%,65%,.8)`; for (let i = -2; i <= 2; i++) { const z = .3 - Math.abs(i) * .03, s = sc(z) * near * .05; ctx.beginPath(); ctx.moveTo(X(i * .3, z), Y(z) - s * 1.6); ctx.lineTo(X(i * .3, z) + s, Y(z) + s); ctx.lineTo(X(i * .3, z) - s, Y(z) + s); ctx.closePath(); ctx.fill(); }
     ctx.strokeStyle = `hsl(${hue},95%,65%)`; ctx.lineWidth = 3; ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 12; for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(X(s * 1.22, -.2), Y(-.2)); ctx.lineTo(X(s * 1.22, 1.08), Y(1.08)); ctx.stroke(); } ctx.shadowBlur = 0;
     ctx.fillStyle = dark ? '#06071a' : '#2a2f55'; ctx.fillRect(X(-1.3, 1.08), Y(1.08) - near * .34, X(1.3, 1.08) - X(-1.3, 1.08), near * .34);      // the pit
+    const pd = ctx.createLinearGradient(0, pt, 0, Y(1.08)); pd.addColorStop(0, 'rgba(0,0,0,.6)'); pd.addColorStop(.7, 'rgba(0,0,0,0)'); pd.addColorStop(1, `hsla(${hue},95%,65%,.22)`); ctx.fillStyle = pd; ctx.fillRect(pl, pt, pw0, near * .34);
     // pins, far rows first, with the ball drawn at its own depth
-    const drawBall = () => { const z = roll ? roll.z : 0, x = roll ? roll.x : bx, r = near * .15 * sc(z), px = X(x, z), py = Y(z) - r; ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(px, Y(z), r, r * .3, 0, 0, 7); ctx.fill(); const g = ctx.createRadialGradient(px - r * .35, py - r * .4, r * .1, px, py, r); g.addColorStop(0, '#ffffff'); g.addColorStop(.4, `hsl(${(hue + 180) % 360},95%,66%)`); g.addColorStop(1, `hsl(${(hue + 180) % 360},85%,30%)`); ctx.fillStyle = g; ctx.shadowColor = `hsl(${(hue + 180) % 360},95%,62%)`; ctx.shadowBlur = 14; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill(); ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(0,0,0,.45)'; for (let i = 0; i < 3; i++) { const a = spin + i * .5; ctx.beginPath(); ctx.arc(px + Math.cos(a) * r * .4, py + Math.sin(a) * r * .4 * Math.cos(spin * .3), r * .09, 0, 7); ctx.fill(); } };
+    const drawBall = () => { const z = roll ? roll.z : 0, x = roll ? roll.x : bx, r = near * .15 * sc(z), px = X(x, z), py = Y(z) - r; ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(px, Y(z), r, r * .3, 0, 0, 7); ctx.fill(); const g = ctx.createRadialGradient(px - r * .35, py - r * .4, r * .1, px, py, r); g.addColorStop(0, '#ffffff'); g.addColorStop(.4, `hsl(${(hue + 180) % 360},95%,66%)`); g.addColorStop(1, `hsl(${(hue + 180) % 360},85%,30%)`); ctx.fillStyle = g; ctx.shadowColor = `hsl(${(hue + 180) % 360},95%,62%)`; ctx.shadowBlur = 14; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill(); ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(0,0,0,.45)'; for (let i = 0; i < 3; i++) { const a = spin + i * .5; ctx.beginPath(); ctx.arc(px + Math.cos(a) * r * .4, py + Math.sin(a) * r * .4 * Math.cos(spin * .3), r * .09, 0, 7); ctx.fill(); }
+      // a dark rim, light bouncing up from the boards and a sharp highlight make it a polished ball
+      ctx.strokeStyle = 'rgba(0,0,30,.4)'; ctx.lineWidth = Math.max(1, r * .06); ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.stroke(); ctx.strokeStyle = 'rgba(255,225,170,.4)'; ctx.beginPath(); ctx.arc(px, py, r * .86, .5, 2.6); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.ellipse(px - r * .36, py - r * .44, r * .2, r * .11, -.6, 0, 7); ctx.fill(); };
     let ballDrawn = false; const bz = roll ? roll.z : 0;
     pins.slice().sort((a, b) => b.z - a.z).forEach(p => {
       if (!ballDrawn && bz > p.z) { drawBall(); ballDrawn = true; }
       const s = sc(p.z), ph = near * .46 * s, pw = ph * .3, px = X(p.x, p.z) + p.dir * p.k * ph * .5, py = Y(p.z); ctx.save(); ctx.translate(px, py); ctx.rotate(p.dir * p.k * 1.45); ctx.globalAlpha = p.up ? 1 : 1 - p.k * .55;
-      ctx.fillStyle = 'rgba(0,0,0,.25)'; if (p.up) { ctx.beginPath(); ctx.ellipse(0, 0, pw * .7, pw * .22, 0, 0, 7); ctx.fill(); }
+      // a standing pin throws a shadow and a pale reflection on the oiled boards
+      ctx.fillStyle = 'rgba(0,0,0,.25)'; if (p.up) { ctx.beginPath(); ctx.ellipse(0, 0, pw * .7, pw * .22, 0, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.13)'; ctx.beginPath(); ctx.ellipse(0, ph * .2, pw * .3, ph * .2, 0, 0, 7); ctx.fill(); }
       const g = ctx.createLinearGradient(-pw / 2, 0, pw / 2, 0); g.addColorStop(0, '#cfd6f5'); g.addColorStop(.45, '#ffffff'); g.addColorStop(1, '#aeb7e0'); ctx.fillStyle = g;
       ctx.beginPath(); ctx.moveTo(-pw * .34, 0); ctx.bezierCurveTo(-pw * .75, -ph * .3, -pw * .5, -ph * .55, -pw * .2, -ph * .7); ctx.bezierCurveTo(-pw * .42, -ph * .86, -pw * .3, -ph, 0, -ph); ctx.bezierCurveTo(pw * .3, -ph, pw * .42, -ph * .86, pw * .2, -ph * .7); ctx.bezierCurveTo(pw * .5, -ph * .55, pw * .75, -ph * .3, pw * .34, 0); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(70,80,130,.55)'; ctx.lineWidth = 1; ctx.stroke();
       ctx.fillStyle = '#ff5470'; ctx.fillRect(-pw * .24, -ph * .74, pw * .48, ph * .05); ctx.fillRect(-pw * .26, -ph * .66, pw * .52, ph * .05);
+      // a gloss line down the lit side and a dark foot
+      ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = Math.max(1, pw * .07); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-pw * .3, -ph * .22); ctx.quadraticCurveTo(-pw * .34, -ph * .4, -pw * .18, -ph * .56); ctx.moveTo(-pw * .1, -ph * .92); ctx.lineTo(-pw * .14, -ph * .84); ctx.stroke(); ctx.lineCap = 'butt';
+      ctx.fillStyle = 'rgba(40,45,90,.5)'; ctx.fillRect(-pw * .34, -ph * .025, pw * .68, ph * .025);
       ctx.restore();
     });
     if (!ballDrawn) drawBall();

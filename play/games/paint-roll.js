@@ -46,16 +46,36 @@ ZBZ.register({ start(api) {
       if (left <= 0 && !over) { over = true; api.sfx('bad'); api.after(500, () => api.end(`You painted ${level} maze${level === 1 ? '' : 's'}. Follow the long walls first and leave the short corners for last.`)); }
     }
     api.bg(ctx, W, H);
+    // the tray: a framed box with a shadow beneath and a lit top edge
+    const bw = S * C, bh = S * R;
+    ctx.fillStyle = 'rgba(0,0,0,.32)'; api.rr(ctx, ox - 9, oy - 2, bw + 18, bh + 17, S * .34); ctx.fill();
+    const fr = ctx.createLinearGradient(0, oy - 9, 0, oy + bh + 9); fr.addColorStop(0, dark ? '#343c86' : '#ffffff'); fr.addColorStop(1, dark ? '#14183f' : '#aab5e6');
+    ctx.fillStyle = fr; api.rr(ctx, ox - 9, oy - 9, bw + 18, bh + 18, S * .34); ctx.fill();
     ctx.fillStyle = dark ? '#0b0e26' : '#c9d1f5'; api.rr(ctx, ox - 6, oy - 6, S * C + 12, S * R + 12, S * .3); ctx.fill();
     for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) {
-      const X = ox + x * S, Y = oy + y * S, g = S * .06;
-      if (grid[y][x]) { ctx.fillStyle = dark ? '#141838' : '#8f9bd8'; api.rr(ctx, X + g / 2, Y + g / 2, S - g, S - g, S * .2); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.08)'; api.rr(ctx, X + g / 2, Y + g / 2, S - g, S * .3, S * .2); ctx.fill(); continue; }
+      const X = ox + x * S, Y = oy + y * S, g = S * .06, lip = S * .08;
+      // a wall: a raised block with a darker front face
+      if (grid[y][x]) { ctx.fillStyle = dark ? '#0d1029' : '#6b78bd'; api.rr(ctx, X + g / 2, Y + g / 2, S - g, S - g, S * .2); ctx.fill(); ctx.fillStyle = dark ? '#1a1f4a' : '#96a2df'; api.rr(ctx, X + g / 2, Y + g / 2, S - g, S - g - lip, S * .2); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.1)'; api.rr(ctx, X + g / 2, Y + g / 2, S - g, S * .3, S * .2); ctx.fill(); continue; }
       const at = paint[y][x];
-      if (at) { const age = Math.min(1, (t - at) * 5), th = (hue + (x + y) * 9) % 360; ctx.fillStyle = `hsl(${th},${85 + flash * 10}%,${(dark ? 58 : 62) + flash * 20}%)`; ctx.shadowColor = `hsl(${th},95%,60%)`; ctx.shadowBlur = at === 1 ? 0 : (1 - age) * 18; const k = at === 1 ? 1 : .6 + age * .4; api.rr(ctx, X + S / 2 - (S - g) * k / 2, Y + S / 2 - (S - g) * k / 2, (S - g) * k, (S - g) * k, S * .2); ctx.fill(); ctx.shadowBlur = 0; }
-      else { ctx.fillStyle = dark ? '#3a429c' : '#f4f6ff'; api.rr(ctx, X + g / 2, Y + g / 2, S - g, S - g, S * .2); ctx.fill(); ctx.fillStyle = dark ? 'rgba(255,255,255,.12)' : 'rgba(40,50,120,.14)'; ctx.beginPath(); ctx.arc(X + S / 2, Y + S / 2, S * .07, 0, 7); ctx.fill(); }
+      // wet paint: a thick glossy coat with a darker lower edge and a streak of light
+      if (at) {
+        const age = Math.min(1, (t - at) * 5), th = (hue + (x + y) * 9) % 360, lt = (dark ? 58 : 62) + flash * 20, k = at === 1 ? 1 : .6 + age * .4, sz = (S - g) * k, x0 = X + S / 2 - sz / 2, y0 = Y + S / 2 - sz / 2;
+        ctx.fillStyle = `hsl(${th},80%,${lt - 17}%)`; api.rr(ctx, x0, y0, sz, sz, S * .2); ctx.fill();
+        ctx.fillStyle = `hsl(${th},${85 + flash * 10}%,${lt}%)`; ctx.shadowColor = `hsl(${th},95%,60%)`; ctx.shadowBlur = at === 1 ? 0 : (1 - age) * 18; api.rr(ctx, x0, y0, sz, sz - lip * k, S * .2); ctx.fill(); ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(255,255,255,.3)'; api.rr(ctx, x0 + sz * .14, y0 + sz * .12, sz * .42, sz * .12, sz * .06); ctx.fill();
+      }
+      // a bare tile waiting for paint
+      else { ctx.fillStyle = dark ? '#2a3078' : '#cfd6f3'; api.rr(ctx, X + g / 2, Y + g / 2, S - g, S - g, S * .2); ctx.fill(); ctx.fillStyle = dark ? '#3a429c' : '#f4f6ff'; api.rr(ctx, X + g / 2, Y + g / 2, S - g, S - g - lip * .6, S * .2); ctx.fill(); ctx.fillStyle = dark ? 'rgba(255,255,255,.12)' : 'rgba(40,50,120,.14)'; ctx.beginPath(); ctx.arc(X + S / 2, Y + S / 2, S * .07, 0, 7); ctx.fill(); }
     }
+    // the paint ball: it stretches as it slides, carries a band of the maze's colour that turns as it rolls, and shines
     const bx = ox + (fx + .5) * S, by = oy + (fy + .5) * S, r = S * .34, g = ctx.createRadialGradient(bx - r * .35, by - r * .4, r * .08, bx, by, r); g.addColorStop(0, '#ffffff'); g.addColorStop(.45, '#ffe680'); g.addColorStop(1, '#f0a020');
-    ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(bx + 2, by + r * .5, r * .9, r * .5, 0, 0, 7); ctx.fill(); ctx.fillStyle = g; ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 14; ctx.beginPath(); ctx.arc(bx, by, r, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(bx + 2, by + r * .5, r * .9, r * .5, 0, 0, 7); ctx.fill();
+    ctx.save(); ctx.translate(bx, by); if (move) ctx.scale(1 + .14 * Math.abs(move.dx), 1 + .14 * Math.abs(move.dy)); ctx.translate(-bx, -by);
+    ctx.fillStyle = g; ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 14; ctx.beginPath(); ctx.arc(bx, by, r, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(140,70,0,.55)'; ctx.lineWidth = Math.max(1, r * .07); ctx.stroke();
+    { const a = (fx + fy) * 2.2; ctx.strokeStyle = `hsla(${hue},90%,58%,.9)`; ctx.lineWidth = Math.max(2, r * .2); ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(bx, by, r * .58, a, a + 1.7); ctx.stroke(); ctx.beginPath(); ctx.arc(bx, by, r * .58, a + 3.14, a + 4.84); ctx.stroke(); ctx.lineCap = 'butt'; }
+    ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.ellipse(bx - r * .36, by - r * .42, r * .22, r * .13, -.6, 0, 7); ctx.fill();
+    ctx.restore();
     ctx.font = '700 17px Rajdhani,sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = api.c.ink; ctx.fillText('Maze ' + (level + 1), 14, 18);
     ctx.textAlign = 'center'; ctx.fillStyle = left < 10 ? '#ff5470' : api.c.ink; ctx.fillText(Math.max(0, Math.ceil(left)) + ' s', W / 2, 18); ctx.textAlign = 'right'; ctx.fillStyle = api.c.ink2; ctx.fillText(Math.max(0, todo) + ' to paint', W - 14, 18);
   });

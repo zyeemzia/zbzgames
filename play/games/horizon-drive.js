@@ -17,11 +17,21 @@ ZBZ.register({ start(api) {
     ctx.save(); ctx.translate(cx, by); ctx.rotate(lean || 0);
     ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(0, 2 * s, 40 * s, 7 * s, 0, 0, 7); ctx.fill();
     ctx.fillStyle = '#0b0d1c'; ctx.fillRect(-36 * s, -12 * s, 11 * s, 13 * s); ctx.fillRect(25 * s, -12 * s, 11 * s, 13 * s);
+    // tyre shine, and on your own car a flickering exhaust and a rear wing
+    ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fillRect(-34 * s, -10 * s, 3 * s, 9 * s); ctx.fillRect(27 * s, -10 * s, 3 * s, 9 * s);
+    if (mine) { const fl = 3 + Math.sin(t * 40) * 1.2; ctx.fillStyle = '#ffb347'; ctx.shadowColor = '#ff7a1a'; ctx.shadowBlur = 12 * s; ctx.beginPath(); ctx.arc(-13 * s, -3 * s, fl * s, 0, 7); ctx.arc(13 * s, -3 * s, fl * s, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.fillStyle = `hsl(${hue},70%,30%)`; ctx.fillRect(-18 * s, -52 * s, 3 * s, 8 * s); ctx.fillRect(15 * s, -52 * s, 3 * s, 8 * s); api.rr(ctx, -25 * s, -54 * s, 50 * s, 5 * s, 2 * s); ctx.fill(); }
     const g = ctx.createLinearGradient(0, -34 * s, 0, 0); g.addColorStop(0, `hsl(${hue},85%,${mine ? 66 : 58}%)`); g.addColorStop(1, `hsl(${hue},75%,${mine ? 40 : 32}%)`);
     ctx.fillStyle = g; if (mine) { ctx.shadowColor = `hsl(${hue},95%,60%)`; ctx.shadowBlur = 16 * s; }
     api.rr(ctx, -34 * s, -30 * s, 68 * s, 26 * s, 8 * s); ctx.fill(); ctx.shadowBlur = 0;
+    // a gloss line along the boot, a dark bumper and wing mirrors
+    ctx.fillStyle = 'rgba(255,255,255,.24)'; api.rr(ctx, -29 * s, -29 * s, 58 * s, 4 * s, 2 * s); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,24,.38)'; api.rr(ctx, -34 * s, -11 * s, 68 * s, 7 * s, 3 * s); ctx.fill();
+    ctx.fillStyle = `hsl(${hue},70%,${mine ? 46 : 38}%)`; api.rr(ctx, -30 * s, -37 * s, 7 * s, 5 * s, 2 * s); ctx.fill(); api.rr(ctx, 23 * s, -37 * s, 7 * s, 5 * s, 2 * s); ctx.fill();
     ctx.fillStyle = `hsl(${hue},70%,${mine ? 52 : 44}%)`; ctx.beginPath(); ctx.moveTo(-24 * s, -30 * s); ctx.lineTo(-17 * s, -46 * s); ctx.lineTo(17 * s, -46 * s); ctx.lineTo(24 * s, -30 * s); ctx.closePath(); ctx.fill();
     ctx.fillStyle = 'rgba(10,14,40,.85)'; ctx.beginPath(); ctx.moveTo(-19 * s, -31 * s); ctx.lineTo(-14 * s, -43 * s); ctx.lineTo(14 * s, -43 * s); ctx.lineTo(19 * s, -31 * s); ctx.closePath(); ctx.fill();
+    // glare on the rear window
+    ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.beginPath(); ctx.moveTo(-10 * s, -42 * s); ctx.lineTo(-3 * s, -42 * s); ctx.lineTo(-9 * s, -32 * s); ctx.lineTo(-16 * s, -32 * s); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#ff3b5c'; ctx.shadowColor = '#ff3b5c'; ctx.shadowBlur = 10 * s; api.rr(ctx, -31 * s, -24 * s, 14 * s, 6 * s, 3 * s); ctx.fill(); api.rr(ctx, 17 * s, -24 * s, 14 * s, 6 * s, 3 * s); ctx.fill(); ctx.shadowBlur = 0;
     ctx.fillStyle = 'rgba(255,255,255,.75)'; api.rr(ctx, -8 * s, -14 * s, 16 * s, 6 * s, 2 * s); ctx.fill();
     ctx.restore();
@@ -60,8 +70,13 @@ ZBZ.register({ start(api) {
     if (dark) { sky.addColorStop(0, '#050616'); sky.addColorStop(.6, `hsl(${(hue + 250) % 360},60%,18%)`); sky.addColorStop(1, `hsl(${(hue + 320) % 360},75%,38%)`); }
     else { sky.addColorStop(0, '#7fb6ff'); sky.addColorStop(.7, '#c9e3ff'); sky.addColorStop(1, '#ffe1c2'); }
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, HZ + 1);
+    // stars that twinkle at night, drifting clouds by day; both slide a little as the road turns
+    if (dark) { ctx.fillStyle = '#fff'; for (let i = 0; i < 46; i++) { const stx = ((i * 137.5 - head * W * .12) % W + W) % W, sty = ((i * 53) % 100) / 100 * HZ * .72; ctx.globalAlpha = .25 + .55 * Math.abs(Math.sin(t * (1 + i % 3) + i)); ctx.fillRect(stx, sty, i % 7 ? 1.5 : 2.5, i % 7 ? 1.5 : 2.5); } ctx.globalAlpha = 1; }
+    else { ctx.fillStyle = 'rgba(255,255,255,.75)'; for (let i = 0; i < 5; i++) { const cw = W * (.1 + (i % 3) * .035), clx = ((i * W * .27 + t * (4 + i) - head * W * .18) % (W + cw * 4) + W + cw * 4) % (W + cw * 4) - cw * 2, cly = HZ * (.14 + (i * 37 % 40) / 100); ctx.beginPath(); ctx.ellipse(clx, cly, cw, cw * .2, 0, 0, 7); ctx.ellipse(clx - cw * .4, cly - cw * .12, cw * .45, cw * .2, 0, 0, 7); ctx.ellipse(clx + cw * .3, cly - cw * .16, cw * .5, cw * .24, 0, 0, 7); ctx.fill(); } }
     const sunX = W / 2 - head * W * .4 % (W * 2), sr = Math.min(W, H) * .16;
     const sg = ctx.createLinearGradient(0, HZ - sr * 1.6, 0, HZ); sg.addColorStop(0, dark ? '#ffe36b' : '#fff3b0'); sg.addColorStop(1, dark ? '#ff4f9a' : '#ffb26b');
+    // a wide soft halo behind the sun
+    { const hx = ((sunX % W) + W) % W, hy = HZ - sr * .55, hg = ctx.createRadialGradient(hx, hy, sr * .6, hx, hy, sr * 3); hg.addColorStop(0, dark ? 'rgba(255,120,170,.45)' : 'rgba(255,240,190,.75)'); hg.addColorStop(1, 'rgba(255,200,170,0)'); ctx.fillStyle = hg; ctx.fillRect(0, 0, W, HZ + 1); }
     ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(((sunX % W) + W) % W, HZ - sr * .55, sr, 0, 7); ctx.fill();
     if (dark) { ctx.fillStyle = `hsl(${(hue + 320) % 360},75%,38%)`; for (let i = 0; i < 4; i++) ctx.fillRect(0, HZ - sr * (.12 + i * .22), W, 2 + i); }
     // far hills that slide as the road turns
@@ -88,22 +103,34 @@ ZBZ.register({ start(api) {
     // ---- things on the road, far to near ----
     const place = zr => { const rel = 1 / zr, i = Math.max(1, Math.min(n, Math.round(rel * n))); return { rel, y: HZ + rel * n, cx: cen[i] + (rel > 1 ? (cen[n] - W / 2 + x * half) * 0 : 0), hw: half * rel }; };
     const list = [];
-    const first = Math.ceil(pos / 60) * 60; for (let d = first; d < pos + 620; d += 60) list.push({ k: 2, zr: (d - pos) / ZS, d });
+    const first = Math.ceil(pos / 60) * 60; for (let d = first; d < pos + 620; d += 60) list.push({ k: 2, zr: (d - pos) / ZS, d }, { k: 3, zr: (d + 30 - pos) / ZS, d });
     cars.forEach(c => list.push({ k: 0, zr: (c.z - pos) / ZS, c })); cells.forEach(c => list.push({ k: 1, zr: (c.z - pos) / ZS, c }));
     list.sort((a, b) => b.zr - a.zr).forEach(o => {
       if (o.zr < .7 || o.zr > 62) return; const p = place(o.zr), a = Math.min(1, (62 - o.zr) / 14);
       ctx.globalAlpha = a;
-      if (o.k === 2) { for (const sgn of [-1, 1]) { const bx = p.cx + sgn * p.hw * 1.32, hh = p.hw * .55; ctx.fillStyle = dark ? '#2a2f66' : '#7a84b0'; ctx.fillRect(bx - Math.max(1, p.hw * .02), p.y - hh, Math.max(2, p.hw * .04), hh); ctx.fillStyle = (Math.floor(o.d / 60) % 2) ? '#56e0ff' : '#ffd23f'; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 10; ctx.beginPath(); ctx.arc(bx, p.y - hh, Math.max(1.5, p.hw * .06), 0, 7); ctx.fill(); ctx.shadowBlur = 0; } }
+      if (o.k === 2) { for (const sgn of [-1, 1]) { const bx = p.cx + sgn * p.hw * 1.32, hh = p.hw * .55; ctx.fillStyle = dark ? '#2a2f66' : '#7a84b0'; ctx.fillRect(bx - Math.max(1, p.hw * .02), p.y - hh, Math.max(2, p.hw * .04), hh); ctx.fillStyle = (Math.floor(o.d / 60) % 2) ? '#56e0ff' : '#ffd23f'; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 10; ctx.beginPath(); ctx.arc(bx, p.y - hh, Math.max(1.5, p.hw * .06), 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+        // a pool of light on the verge under each lamp
+        ctx.fillStyle = dark ? 'rgba(140,220,255,.13)' : 'rgba(40,50,90,.12)'; ctx.beginPath(); ctx.ellipse(bx, p.y, p.hw * .22, Math.max(1, p.hw * .04), 0, 0, 7); ctx.fill(); } }
+      // pines along the verge, two tones with a short trunk and a shadow
+      else if (o.k === 3) { for (const sgn of [-1, 1]) { const k3 = Math.floor(o.d / 60) + (sgn > 0 ? 3 : 0), bx = p.cx + sgn * p.hw * (1.75 + (k3 % 3) * .3), th = p.hw * (.55 + (k3 % 4) * .1), tw = th * .42; if (bx < -tw || bx > W + tw) continue;
+          ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(bx, p.y, tw * .8, Math.max(1, tw * .16), 0, 0, 7); ctx.fill();
+          ctx.fillStyle = dark ? '#1b1540' : '#7a5a3c'; ctx.fillRect(bx - tw * .1, p.y - th * .25, tw * .2, th * .25);
+          for (let q = 0; q < 3; q++) { const ty = p.y - th * (.2 + q * .24), ww = tw * (1 - q * .24); ctx.fillStyle = dark ? `hsl(${(hue + 250) % 360},50%,${20 + q * 5}%)` : `hsl(135,45%,${30 + q * 6}%)`; ctx.beginPath(); ctx.moveTo(bx - ww, ty); ctx.lineTo(bx, ty - th * .36); ctx.lineTo(bx + ww, ty); ctx.closePath(); ctx.fill(); }
+          if (dark) { ctx.strokeStyle = 'rgba(255,94,168,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(bx - tw * .52, p.y - th * .68); ctx.lineTo(bx, p.y - th * 1.04); ctx.lineTo(bx + tw * .52, p.y - th * .68); ctx.stroke(); } } }
       else if (o.k === 1) { const cx = p.cx + o.c.lane * p.hw, r = Math.max(2, p.hw * .13), cy = p.y - r * 1.6 + Math.sin(t * 5 + o.c.z) * r * .2; ctx.fillStyle = '#56e0ff'; ctx.shadowColor = '#56e0ff'; ctx.shadowBlur = 16; ctx.beginPath(); ctx.moveTo(cx, cy - r * 1.3); ctx.lineTo(cx + r * .8, cy); ctx.lineTo(cx, cy + r * 1.3); ctx.lineTo(cx - r * .8, cy); ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx - r * .15, cy - r * .3, r * .22, 0, 7); ctx.fill(); }
       else car(p.cx + o.c.lane * p.hw, p.y, p.hw / 128, o.c.hue, false, 0);
       ctx.globalAlpha = 1;
     });
     // ---- your car ----
+    // headlights thrown up the road ahead of your car
+    if (lives > 0) { const cy = HZ + n / PZ + 4, cs = half / 128 / PZ * 1.08, top = Math.max(HZ, cy - 40 * cs - n * .3), bg = ctx.createLinearGradient(0, cy - 40 * cs, 0, top); bg.addColorStop(0, dark ? 'rgba(255,240,190,.26)' : 'rgba(255,255,255,.2)'); bg.addColorStop(1, 'rgba(255,240,190,0)'); ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(W / 2 - 28 * cs, cy - 40 * cs); ctx.lineTo(W / 2 + 28 * cs, cy - 40 * cs); ctx.lineTo(W / 2 + 60 * cs, top); ctx.lineTo(W / 2 - 60 * cs, top); ctx.closePath(); ctx.fill(); }
     if (lives > 0 && !(safe > 0 && Math.floor(t * 14) % 2)) car(W / 2, HZ + n / PZ + 4, half / 128 / PZ * 1.08, hue, true, tilt);
     // speed lines at the edges
     if (!over) { ctx.strokeStyle = dark ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.5)'; ctx.lineWidth = 2; for (let i = 0; i < 6; i++) { const ph = (t * (2 + pace * 2) + i / 6) % 1, sgn = i % 2 ? 1 : -1, yy = HZ + n * (.2 + ph * .8); ctx.beginPath(); ctx.moveTo(W / 2 + sgn * W * (.3 + ph * .28), yy); ctx.lineTo(W / 2 + sgn * W * (.33 + ph * .32), yy + 22 * ph); ctx.stroke(); } }
     // ---- dashboard ----
     ctx.fillStyle = dark ? 'rgba(6,8,24,.6)' : 'rgba(255,255,255,.72)'; api.rr(ctx, 10, 10, 150, 46, 10); ctx.fill();
+    // a lit rim round the dashboard
+    ctx.strokeStyle = `hsla(${hue},90%,${dark ? 65 : 45}%,.6)`; ctx.lineWidth = 1.5; api.rr(ctx, 10, 10, 150, 46, 10); ctx.stroke();
     ctx.font = '700 22px Rajdhani,sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = api.c.ink; ctx.fillText(Math.round(speed() * .62) + ' km/h', 20, 26);
     ctx.font = '700 14px Rajdhani,sans-serif'; ctx.fillStyle = api.c.ink2; ctx.fillText(Math.round(pos / 10) + ' m', 20, 45);
     ctx.textAlign = 'right'; ctx.font = '700 18px Rajdhani,sans-serif'; ctx.fillStyle = '#ff5ea8'; ctx.fillText('♥'.repeat(Math.max(0, lives)), W - 14, 24);

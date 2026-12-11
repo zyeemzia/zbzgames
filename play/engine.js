@@ -314,6 +314,13 @@
         const r = ctx.createRadialGradient(W / 2, 0, 0, W / 2, 0, Math.max(W, H) * .85);
         r.addColorStop(0, `hsla(${hue},90%,60%,${colors.dark ? .2 : .13})`); r.addColorStop(1, `hsla(${hue},90%,60%,0)`);
         ctx.fillStyle = r; ctx.fillRect(0, 0, W, H);
+        // a second glow rising from the floor and darker corners give the stage depth
+        const fl = ctx.createRadialGradient(W / 2, H * 1.15, 0, W / 2, H * 1.15, Math.max(W, H) * .7);
+        fl.addColorStop(0, `hsla(${(hue + 40) % 360},90%,60%,${colors.dark ? .16 : .1})`); fl.addColorStop(1, `hsla(${(hue + 40) % 360},90%,60%,0)`);
+        ctx.fillStyle = fl; ctx.fillRect(0, 0, W, H);
+        const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .45, W / 2, H / 2, Math.hypot(W, H) * .62);
+        vg.addColorStop(0, 'rgba(0,0,20,0)'); vg.addColorStop(1, colors.dark ? 'rgba(0,0,20,.42)' : 'rgba(40,50,120,.12)');
+        ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
         if (calm) return;
         // slow drifting motes give every canvas game some depth; they stop with the game clock
         const tt = api.time();

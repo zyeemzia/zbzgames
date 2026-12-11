@@ -60,6 +60,18 @@ ZBZ.register({ start(api) {
     trail.forEach(s => { s.a -= dt * 3; }); trail = trail.filter(s => s.a > 0);
     api.bg(ctx, W, H);
     const { cs, ox, oy } = geo(W, H);
+    // a polar sky: northern lights at night, pale haze by day, and snowy hills along the bottom
+    const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, dark ? '#040a22' : '#bfe2fb'); sky.addColorStop(.6, dark ? '#0b2148' : '#e6f5ff'); sky.addColorStop(1, dark ? '#123560' : '#ffffff'); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    if (dark) {
+      ctx.fillStyle = '#fff'; for (let i = 0; i < 36; i++) { ctx.globalAlpha = .2 + .5 * Math.abs(Math.sin(t * .8 + i * 1.7)); ctx.fillRect((i * 97.3) % W, (i * 53.9) % H, 1.5, 1.5); } ctx.globalAlpha = 1;
+      ctx.lineCap = 'round'; [['rgba(61,220,132,.13)', .16, 0], ['rgba(86,224,255,.1)', .3, 2], ['rgba(170,120,255,.09)', .45, 4]].forEach(q => { ctx.strokeStyle = q[0]; ctx.lineWidth = H * .09; ctx.beginPath(); for (let x = -20; x <= W + 20; x += 20) ctx.lineTo(x, H * q[1] + Math.sin(x * .008 + t * .35 + q[2]) * H * .05 + Math.sin(x * .021 - t * .2 + q[2]) * H * .02); ctx.stroke(); }); ctx.lineCap = 'butt';
+    }
+    const drift = (base, amp, k, ph, colr) => { ctx.fillStyle = colr; ctx.beginPath(); ctx.moveTo(0, H); for (let x = 0; x <= W + 14; x += 14) ctx.lineTo(x, H - base - amp * (Math.sin(x * k + ph) + .5 * Math.sin(x * k * 2.3 + ph * 2))); ctx.lineTo(W, H); ctx.fill(); };
+    drift(H * .1, H * .03, .007, 1, dark ? '#1b3f6e' : '#d3ebfb'); drift(H * .045, H * .02, .011, 3, dark ? '#2a5a8e' : '#f4fbff');
+    // the snow bank that rings the ice
+    ctx.fillStyle = 'rgba(0,0,0,.2)'; api.rr(ctx, ox - 14, oy - 8, cs * N + 28, cs * N + 30, 24); ctx.fill();
+    ctx.fillStyle = dark ? '#8fb4dc' : '#ffffff'; api.rr(ctx, ox - 15, oy - 15, cs * N + 30, cs * N + 30, 24); ctx.fill();
+    ctx.fillStyle = dark ? '#c4dcf5' : '#e3f1fb'; for (let i = 0; i < N * 2; i++) { const u = (i + .5) / (N * 2) * cs * N; ctx.beginPath(); ctx.arc(ox + u, oy - 11, 5 + (i * 7) % 4, 0, 7); ctx.arc(ox + u, oy + cs * N + 11, 5 + (i * 5) % 4, 0, 7); ctx.arc(ox - 11, oy + u, 5 + (i * 3) % 4, 0, 7); ctx.arc(ox + cs * N + 11, oy + u, 5 + (i * 11) % 4, 0, 7); ctx.fill(); }
     // the ice sheet
     const ice = ctx.createLinearGradient(ox, oy, ox + cs * N, oy + cs * N); ice.addColorStop(0, dark ? '#10244a' : '#dff3ff'); ice.addColorStop(1, dark ? '#0a1838' : '#bfe4fb');
     ctx.fillStyle = ice; ctx.shadowColor = dark ? 'rgba(86,224,255,.35)' : 'rgba(40,90,160,.3)'; ctx.shadowBlur = 24; api.rr(ctx, ox - 6, oy - 6, cs * N + 12, cs * N + 12, 16); ctx.fill(); ctx.shadowBlur = 0;
@@ -67,24 +79,50 @@ ZBZ.register({ start(api) {
     for (let i = 1; i < N; i++) { ctx.moveTo(ox + i * cs, oy); ctx.lineTo(ox + i * cs, oy + N * cs); ctx.moveTo(ox, oy + i * cs); ctx.lineTo(ox + N * cs, oy + i * cs); } ctx.stroke();
     ctx.strokeStyle = dark ? 'rgba(255,255,255,.07)' : 'rgba(255,255,255,.7)'; ctx.lineWidth = 2; ctx.beginPath();
     for (let i = 0; i < N * 2; i++) { const sx = ox + ((i * 97) % (N * cs)), sy = oy + ((i * 61) % (N * cs)); ctx.moveTo(sx, sy); ctx.lineTo(Math.min(ox + N * cs, sx + cs * .35), Math.max(oy, sy - cs * .2)); } ctx.stroke();
+    // a broad sheen that drifts across the ice, a few hairline cracks and glinting frost
+    ctx.save(); api.rr(ctx, ox - 6, oy - 6, cs * N + 12, cs * N + 12, 16); ctx.clip();
+    const shx = ox + ((t * .06) % 1.6 - .3) * cs * N; ctx.fillStyle = dark ? 'rgba(180,225,255,.06)' : 'rgba(255,255,255,.45)'; ctx.beginPath(); ctx.moveTo(shx, oy - 6); ctx.lineTo(shx + cs * 1.4, oy - 6); ctx.lineTo(shx + cs * 1.4 - cs * N * .4, oy + cs * N + 6); ctx.lineTo(shx - cs * N * .4, oy + cs * N + 6); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = dark ? 'rgba(190,230,255,.16)' : 'rgba(60,130,190,.22)'; ctx.lineWidth = 1; ctx.beginPath();
+    for (let i = 0; i < 5; i++) { let kx = ox + ((i * 211 + 40) % (N * cs)), ky = oy + ((i * 139 + 25) % (N * cs)); ctx.moveTo(kx, ky); for (let k = 0; k < 4; k++) { kx += Math.cos(i * 2.1 + k * 1.3) * cs * .32; ky += Math.sin(i * 1.7 + k * .9) * cs * .32; ctx.lineTo(kx, ky); } } ctx.stroke();
+    ctx.fillStyle = '#fff'; for (let i = 0; i < 14; i++) { const tw = Math.max(0, Math.sin(t * 2 + i * 2.4)); ctx.globalAlpha = tw * (dark ? .7 : .9); const fx = ox + ((i * 173 + 30) % (N * cs)), fy = oy + ((i * 229 + 60) % (N * cs)); ctx.fillRect(fx - 2.5 * tw, fy - .6, 5 * tw, 1.2); ctx.fillRect(fx - .6, fy - 2.5 * tw, 1.2, 5 * tw); } ctx.globalAlpha = 1;
+    ctx.restore();
     // rocks
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (grid[y][x]) {
       const rx = ox + x * cs, ry = oy + y * cs, g = ctx.createLinearGradient(rx, ry, rx, ry + cs); g.addColorStop(0, dark ? '#5b6aa8' : '#7f8fc4'); g.addColorStop(1, dark ? '#2a335f' : '#4b5990');
-      ctx.fillStyle = 'rgba(0,0,0,.25)'; api.rr(ctx, rx + cs * .1, ry + cs * .16, cs * .84, cs * .82, cs * .22); ctx.fill();
-      ctx.fillStyle = g; api.rr(ctx, rx + cs * .07, ry + cs * .06, cs * .86, cs * .84, cs * .24); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,.85)'; api.rr(ctx, rx + cs * .14, ry + cs * .08, cs * .72, cs * .22, cs * .11); ctx.fill();
+      // a craggy boulder with a shadow on the ice, facets and a cap of snow
+      const sd = x * 7 + y * 13, bx = rx + cs / 2, by = ry + cs * .52, boulder = () => { ctx.beginPath(); for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, rr = cs * (.4 + .05 * Math.sin(sd * 1.7 + k * 2.3)); ctx.lineTo(bx + Math.cos(a) * rr, by + Math.sin(a) * rr * .92); } ctx.closePath(); };
+      ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(bx + cs * .04, ry + cs * .9, cs * .42, cs * .1, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = g; boulder(); ctx.fill();
+      ctx.save(); ctx.clip();
+      ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.moveTo(bx + cs * .05, by - cs * .1); ctx.lineTo(bx + cs * .5, by - cs * .3); ctx.lineTo(bx + cs * .5, by + cs * .5); ctx.lineTo(bx - cs * .1, by + cs * .5); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(bx + cs * .05, by - cs * .1); ctx.lineTo(bx - cs * .1, by + cs * .5); ctx.moveTo(bx + cs * .05, by - cs * .1); ctx.lineTo(bx - cs * .4, by + cs * .05); ctx.stroke();
+      ctx.fillStyle = dark ? '#e4f1ff' : '#ffffff'; ctx.beginPath(); ctx.ellipse(bx - cs * .12, by - cs * .36, cs * .26, cs * .16, 0, 0, 7); ctx.ellipse(bx + cs * .14, by - cs * .38, cs * .24, cs * .14, 0, 0, 7); ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = dark ? 'rgba(10,18,50,.6)' : 'rgba(40,50,100,.45)'; ctx.lineWidth = 1.2; boulder(); ctx.stroke();
     }
     // the gate
     const gx = ox + (goal.x + .5) * cs, gy = oy + (goal.y + .5) * cs, pul = 1 + Math.sin(t * 4) * .08;
+    // slow rays turning inside the gate's glow
+    ctx.strokeStyle = 'rgba(125,255,176,.35)'; ctx.lineWidth = Math.max(1.5, cs * .04); ctx.lineCap = 'round'; ctx.beginPath(); for (let k = 0; k < 8; k++) { const a = -t * .7 + k * Math.PI / 4; ctx.moveTo(gx + Math.cos(a) * cs * .36, gy + Math.sin(a) * cs * .36); ctx.lineTo(gx + Math.cos(a) * cs * .46 * pul, gy + Math.sin(a) * cs * .46 * pul); } ctx.stroke(); ctx.lineCap = 'butt';
     const gg = ctx.createRadialGradient(gx, gy, 0, gx, gy, cs * .6 * pul); gg.addColorStop(0, '#fff'); gg.addColorStop(.4, '#7dffb0'); gg.addColorStop(1, 'rgba(61,220,132,0)'); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(gx, gy, cs * .6 * pul, 0, 7); ctx.fill();
     ctx.strokeStyle = '#3ddc84'; ctx.lineWidth = Math.max(2, cs * .07); ctx.beginPath(); ctx.arc(gx, gy, cs * .3, t * 2, t * 2 + 4.8); ctx.stroke();
     // slide trail and the cube
     trail.forEach(s => { ctx.fillStyle = `hsla(${api.hue},90%,70%,${s.a * .25})`; api.rr(ctx, ox + (s.x + .2) * cs, oy + (s.y + .2) * cs, cs * .6, cs * .6, cs * .16); ctx.fill(); });
     const px = ox + (vis.x + .5) * cs, py = oy + (vis.y + .5) * cs, r = cs * .36;
+    ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(px + r * .1, py + r * 1.02, r * .95, r * .22, 0, 0, 7); ctx.fill();
     const cg = ctx.createLinearGradient(px - r, py - r, px + r, py + r); cg.addColorStop(0, `hsl(${api.hue},95%,82%)`); cg.addColorStop(1, `hsl(${api.hue},85%,52%)`);
     ctx.shadowColor = `hsl(${api.hue},95%,62%)`; ctx.shadowBlur = 18; ctx.fillStyle = cg; api.rr(ctx, px - r, py - r, r * 2, r * 2, r * .42); ctx.fill(); ctx.shadowBlur = 0;
     ctx.fillStyle = 'rgba(255,255,255,.7)'; api.rr(ctx, px - r * .7, py - r * .75, r * .9, r * .35, r * .17); ctx.fill();
-    ctx.fillStyle = '#0d1130'; ctx.beginPath(); ctx.arc(px - r * .32, py + r * .05, r * .13, 0, 7); ctx.arc(px + r * .32, py + r * .05, r * .13, 0, 7); ctx.fill();
+    // a darker lower edge and a bright rim, then a face: eyes that blink and look where it slides, cheeks and a smile
+    ctx.save(); api.rr(ctx, px - r, py - r, r * 2, r * 2, r * .42); ctx.clip(); ctx.fillStyle = 'rgba(0,0,40,.18)'; ctx.fillRect(px - r, py + r * .62, r * 2, r * .4); ctx.restore();
+    ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 1.5; api.rr(ctx, px - r + 1, py - r + 1, r * 2 - 2, r * 2 - 2, r * .4); ctx.stroke();
+    const blink = (t % 3.4) > 3.25 ? .15 : 1, lx = anim ? Math.sign(anim.tx - anim.fx) * r * .1 : 0, ly = anim ? Math.sign(anim.ty - anim.fy) * r * .08 : 0;
+    ctx.fillStyle = '#0d1130'; ctx.beginPath(); ctx.ellipse(px - r * .32 + lx, py + r * .05 + ly, r * .13, r * .15 * blink, 0, 0, 7); ctx.ellipse(px + r * .32 + lx, py + r * .05 + ly, r * .13, r * .15 * blink, 0, 0, 7); ctx.fill();
+    if (blink === 1) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(px - r * .36 + lx, py + ly, r * .045, 0, 7); ctx.arc(px + r * .28 + lx, py + ly, r * .045, 0, 7); ctx.fill(); }
+    ctx.fillStyle = 'rgba(255,120,160,.45)'; ctx.beginPath(); ctx.arc(px - r * .56, py + r * .34, r * .11, 0, 7); ctx.arc(px + r * .56, py + r * .34, r * .11, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#0d1130'; ctx.lineWidth = Math.max(1.2, r * .07); ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(px + lx, py + r * .26 + ly, r * .2, .35, Math.PI - .35); ctx.stroke(); ctx.lineCap = 'butt';
+    // snow falling over the whole scene
+    ctx.fillStyle = dark ? 'rgba(255,255,255,.7)' : 'rgba(255,255,255,.95)'; for (let i = 0; i < 34; i++) { const sy = (i * 71.3 + t * (22 + (i % 5) * 9)) % (H + 10) - 5, sx = (i * 137.5 + Math.sin(t * .8 + i) * 14) % W; ctx.beginPath(); ctx.arc(sx, sy, 1 + (i % 3) * .7, 0, 7); ctx.fill(); }
     // moves, hearts, level
     ctx.font = '700 17px Rajdhani,sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = api.c.ink; ctx.fillText(`Gate ${level + 1}`, 14, 20);
     ctx.fillStyle = left <= 2 ? '#ff5470' : api.c.ink2; ctx.fillText(`Moves left ${Math.max(0, left)}   ·   best path ${par}`, 14, 42);

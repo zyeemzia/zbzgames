@@ -66,18 +66,48 @@ ZBZ.register({ start(api) {
     const { cs, ox, oy } = geo(W, H), hue = (api.hue + level * 31) % 360;
     ctx.fillStyle = dark ? '#0a0d22' : '#e9ecfb'; api.rr(ctx, ox - 4, oy - 4, cs * N + 8, cs * N + 8, 10); ctx.fill();
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (map[y][x]) { ctx.fillStyle = `hsl(${hue},${dark ? 55 : 45}%,${dark ? 30 + ((x * 7 + y * 13) % 5) * 2 : 52 + ((x * 7 + y * 13) % 5) * 2}%)`; ctx.fillRect(ox + x * cs - .3, oy + y * cs - .3, cs + .6, cs + .6); ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(ox + x * cs, oy + y * cs, cs, Math.max(1, cs * .14)); }
+    // stonework near the torch only (the rest is in the dark): floor slabs with grout and a shadow under
+    // each wall, brick courses on the walls, and here and there a tuft of moss
+    { const fl = dark ? 'rgba(150,165,255,' : 'rgba(40,50,120,', reach = 2.6 + 2.9 * torch, x0 = Math.max(0, Math.floor(vis.x - reach)), x1 = Math.min(N - 1, Math.ceil(vis.x + reach)), y0 = Math.max(0, Math.floor(vis.y - reach)), y1 = Math.min(N - 1, Math.ceil(vis.y + reach));
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const X0 = ox + x * cs, Y0 = oy + y * cs, odd = (x + y) % 2;
+        if (!map[y][x]) { if (odd) { ctx.fillStyle = fl + '.05)'; ctx.fillRect(X0, Y0, cs, cs); } ctx.fillStyle = fl + '.11)'; ctx.fillRect(X0, Y0, cs, 1); ctx.fillRect(X0, Y0, 1, cs);
+          if ((x * 5 + y * 11) % 7 === 0) { ctx.fillStyle = fl + '.16)'; ctx.fillRect(X0 + cs * .58, Y0 + cs * .62, cs * .16, cs * .08); ctx.fillRect(X0 + cs * .3, Y0 + cs * .3, cs * .08, cs * .06); }
+          if (y > 0 && map[y - 1][x]) { ctx.fillStyle = 'rgba(0,0,20,.3)'; ctx.fillRect(X0, Y0, cs, cs * .2); } }
+        else { ctx.fillStyle = 'rgba(0,0,20,.24)'; ctx.fillRect(X0, Y0 + cs * .5, cs, 1.2); ctx.fillRect(X0 + cs * (odd ? .3 : .66), Y0 + cs * .14, 1.2, cs * .36); ctx.fillRect(X0 + cs * (odd ? .72 : .24), Y0 + cs * .5, 1.2, cs * .5); ctx.fillRect(X0, Y0 + cs - 1.5, cs, 1.5);
+          if ((x * 3 + y * 5) % 6 === 0) { ctx.fillStyle = 'rgba(80,200,120,.4)'; ctx.beginPath(); ctx.arc(X0 + cs * .25, Y0 + cs * .95, cs * .13, Math.PI, 0); ctx.arc(X0 + cs * .5, Y0 + cs * .97, cs * .1, Math.PI, 0); ctx.fill(); } } } }
     // the door
     const gx = ox + (goal.x + .5) * cs, gy = oy + (goal.y + .5) * cs, isOpen = !keysLeft();
     ctx.fillStyle = isOpen ? '#3ddc84' : (dark ? '#4a5080' : '#8088b8'); if (isOpen) { ctx.shadowColor = '#3ddc84'; ctx.shadowBlur = 16; } api.rr(ctx, gx - cs * .34, gy - cs * .4, cs * .68, cs * .8, cs * .3); ctx.fill(); ctx.shadowBlur = 0;
     ctx.fillStyle = isOpen ? '#eafff2' : '#ffd23f'; ctx.beginPath(); ctx.arc(gx + cs * .12, gy + cs * .04, cs * .07, 0, 7); ctx.fill();
+    // door details: a stone frame, plank lines, two hinges, and light spilling out when it is open
+    ctx.strokeStyle = isOpen ? 'rgba(234,255,242,.85)' : (dark ? '#262b55' : '#555d92'); ctx.lineWidth = Math.max(1.5, cs * .07); api.rr(ctx, gx - cs * .34, gy - cs * .4, cs * .68, cs * .8, cs * .3); ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,30,.25)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(gx - cs * .12, gy - cs * .33); ctx.lineTo(gx - cs * .12, gy + cs * .36); ctx.moveTo(gx + cs * .02, gy - cs * .37); ctx.lineTo(gx + cs * .02, gy + cs * .36); ctx.stroke();
+    ctx.fillStyle = 'rgba(0,0,30,.4)'; ctx.fillRect(gx - cs * .3, gy - cs * .16, cs * .13, cs * .05); ctx.fillRect(gx - cs * .3, gy + cs * .18, cs * .13, cs * .05);
+    ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.arc(gx, gy - cs * .12, cs * .22, Math.PI * 1.1, Math.PI * 1.9); ctx.fill();
+    if (isOpen) { ctx.fillStyle = `rgba(61,220,132,${.16 + .08 * Math.sin(t * 5)})`; ctx.beginPath(); ctx.arc(gx, gy, cs * .85, 0, 7); ctx.fill(); }
     for (const o of items) if (!o.got) {
       const ix = ox + (o.x + .5) * cs, iy = oy + (o.y + .5) * cs + Math.sin(t * 4 + o.x) * cs * .06;
-      if (o.k === 'key') { ctx.strokeStyle = '#ffd23f'; ctx.fillStyle = '#ffd23f'; ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 10; ctx.lineWidth = Math.max(2, cs * .1); ctx.beginPath(); ctx.arc(ix - cs * .12, iy, cs * .13, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(ix, iy); ctx.lineTo(ix + cs * .28, iy); ctx.moveTo(ix + cs * .2, iy); ctx.lineTo(ix + cs * .2, iy + cs * .13); ctx.stroke(); ctx.shadowBlur = 0; }
-      else { ctx.fillStyle = '#ff9f43'; ctx.shadowColor = '#ff9f43'; ctx.shadowBlur = 12; ctx.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + t, r = k % 2 ? cs * .08 : cs * .2; ctx.lineTo(ix + Math.cos(a) * r, iy + Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0; }
+      if (o.k === 'key') { ctx.strokeStyle = '#ffd23f'; ctx.fillStyle = '#ffd23f'; ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 10; ctx.lineWidth = Math.max(2, cs * .1); ctx.beginPath(); ctx.arc(ix - cs * .12, iy, cs * .13, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(ix, iy); ctx.lineTo(ix + cs * .28, iy); ctx.moveTo(ix + cs * .2, iy); ctx.lineTo(ix + cs * .2, iy + cs * .13); ctx.moveTo(ix + cs * .28, iy); ctx.lineTo(ix + cs * .28, iy + cs * .1); ctx.stroke(); ctx.shadowBlur = 0;
+        // a glint on the key's ring
+        ctx.fillStyle = '#fff6cf'; ctx.beginPath(); ctx.arc(ix - cs * .17, iy - cs * .08, Math.max(1, cs * .04), 0, 7); ctx.fill(); }
+      else { ctx.fillStyle = '#ff9f43'; ctx.shadowColor = '#ff9f43'; ctx.shadowBlur = 12; ctx.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + t, r = k % 2 ? cs * .08 : cs * .2; ctx.lineTo(ix + Math.cos(a) * r, iy + Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;
+        // a white-hot heart in each spark
+        ctx.fillStyle = '#fff3c4'; ctx.beginPath(); ctx.arc(ix, iy, cs * .07, 0, 7); ctx.fill(); }
     }
     // the explorer
     const px = ox + (vis.x + .5) * cs, py = oy + (vis.y + .5) * cs, r = cs * .36;
-    if (!(safe > 0 && Math.floor(t * 12) % 2)) { const cg = ctx.createRadialGradient(px - r * .3, py - r * .3, 0, px, py, r); cg.addColorStop(0, `hsl(${api.hue},95%,85%)`); cg.addColorStop(1, `hsl(${api.hue},85%,52%)`); ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill(); ctx.fillStyle = '#0d1130'; ctx.beginPath(); ctx.arc(px - r * .32, py - r * .05, r * .14, 0, 7); ctx.arc(px + r * .32, py - r * .05, r * .14, 0, 7); ctx.fill(); }
+    if (!(safe > 0 && Math.floor(t * 12) % 2)) {
+      // a shadow under the explorer
+      ctx.fillStyle = 'rgba(0,0,20,.3)'; ctx.beginPath(); ctx.ellipse(px, py + r * .85, r * .8, r * .25, 0, 0, 7); ctx.fill();
+      const cg = ctx.createRadialGradient(px - r * .3, py - r * .3, 0, px, py, r); cg.addColorStop(0, `hsl(${api.hue},95%,85%)`); cg.addColorStop(1, `hsl(${api.hue},85%,52%)`); ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill(); ctx.fillStyle = '#0d1130'; ctx.beginPath(); ctx.arc(px - r * .32, py - r * .05, r * .14, 0, 7); ctx.arc(px + r * .32, py - r * .05, r * .14, 0, 7); ctx.fill();
+      // a hood, a shine in the eyes, a rim of light, and the torch in hand with a flame as big as the fuel left
+      ctx.fillStyle = `hsl(${api.hue},70%,34%)`; ctx.beginPath(); ctx.arc(px, py, r, Math.PI * 1.1, Math.PI * 1.9); ctx.quadraticCurveTo(px, py - r * .5, px - r * .95, py - r * .31); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(px - r * .28, py - r * .1, r * .05, 0, 7); ctx.arc(px + r * .36, py - r * .1, r * .05, 0, 7); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,200,120,.6)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(px, py, r - .6, -.9, .7); ctx.stroke();
+      const tx = px + r * 1.02, ty = py - r * .25, fs = r * (.35 + .4 * torch) * (1 + Math.sin(t * 17) * .1);
+      ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = Math.max(2, r * .2); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(px + r * .7, py + r * .55); ctx.lineTo(tx, ty); ctx.stroke(); ctx.lineCap = 'butt';
+      ctx.fillStyle = '#ff9f43'; ctx.shadowColor = '#ff9f43'; ctx.shadowBlur = 10; ctx.beginPath(); ctx.moveTo(tx - fs * .55, ty); ctx.quadraticCurveTo(tx - fs * .7, ty - fs * .8, tx + Math.sin(t * 13) * fs * .2, ty - fs * 1.7); ctx.quadraticCurveTo(tx + fs * .7, ty - fs * .8, tx + fs * .55, ty); ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.fillStyle = '#fff0b0'; ctx.beginPath(); ctx.ellipse(tx, ty - fs * .45, fs * .25, fs * .45, 0, 0, 7); ctx.fill(); }
     // darkness with a hole of torchlight
     const R = cs * (1.5 + 2.9 * torch) * (1 + Math.sin(t * 9) * .02), dk = ctx.createRadialGradient(px, py, R * .45, px, py, R);
     const night = dark ? '2,3,10' : '24,28,60'; dk.addColorStop(0, `rgba(${night},0)`); dk.addColorStop(1, `rgba(${night},${dark ? .97 : .93})`);
@@ -87,11 +117,16 @@ ZBZ.register({ start(api) {
     for (const o of items) if (!o.got && o.k === 'key') { ctx.fillStyle = `rgba(255,210,63,${.25 + Math.sin(t * 3 + o.y) * .2})`; ctx.beginPath(); ctx.arc(ox + (o.x + .5) * cs, oy + (o.y + .5) * cs, cs * .09, 0, 7); ctx.fill(); }
     if (isOpen) { ctx.strokeStyle = `rgba(61,220,132,${.45 + Math.sin(t * 5) * .3})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(gx, gy, cs * .5, 0, 7); ctx.stroke(); }
     const sx = ox + (shade.vx + .5) * cs, sy = oy + (shade.vy + .5) * cs;
-    ctx.fillStyle = 'rgba(120,70,255,.5)'; ctx.beginPath(); ctx.arc(sx, sy, cs * .38, Math.PI, 0); ctx.lineTo(sx + cs * .38, sy + cs * .36); for (let k = 0; k < 4; k++) ctx.lineTo(sx + cs * .38 - (k + .5) * cs * .19, sy + cs * (k % 2 ? .36 : .24)); ctx.lineTo(sx - cs * .38, sy + cs * .36); ctx.closePath(); ctx.fill();
+    // a cold haze around the shade
+    ctx.fillStyle = `rgba(120,70,255,${.1 + .06 * Math.sin(t * 4)})`; ctx.beginPath(); ctx.arc(sx, sy, cs * (.62 + .05 * Math.sin(t * 4)), 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(120,70,255,.5)'; ctx.beginPath(); ctx.arc(sx, sy, cs * .38, Math.PI, 0); ctx.lineTo(sx + cs * .38, sy + cs * .36); for (let k = 0; k < 4; k++) ctx.lineTo(sx + cs * .38 - (k + .5) * cs * .19, sy + cs * (k % 2 ? .36 : .24)); ctx.lineTo(sx - cs * .38, sy + cs * .36); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(200,175,255,.45)'; ctx.lineWidth = 1.2; ctx.stroke();
     ctx.fillStyle = '#ff5ea8'; ctx.shadowColor = '#ff5ea8'; ctx.shadowBlur = 10; ctx.beginPath(); ctx.arc(sx - cs * .13, sy - cs * .04, cs * .07, 0, 7); ctx.arc(sx + cs * .13, sy - cs * .04, cs * .07, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
     // torch gauge, keys, hearts
     const bw = Math.min(140, W * .32); ctx.fillStyle = api.c.line; api.rr(ctx, 14, 14, bw, 10, 5); ctx.fill();
     ctx.fillStyle = torch > .25 ? '#ff9f43' : '#ff5470'; api.rr(ctx, 14, 14, bw * Math.max(0, torch), 10, 5); ctx.fill();
+    // a gloss on the gauge and a small flame riding its end
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; api.rr(ctx, 16, 15.5, Math.max(0, bw * Math.max(0, torch) - 4), 3, 1.5); ctx.fill();
+    { const fx0 = 14 + bw * Math.max(0, torch), fk = 1 + Math.sin(t * 15) * .12; ctx.fillStyle = torch > .25 ? '#ffd23f' : '#ff9f43'; ctx.beginPath(); ctx.moveTo(fx0 - 4, 20); ctx.quadraticCurveTo(fx0 - 6, 13, fx0, 19 - 12 * fk); ctx.quadraticCurveTo(fx0 + 6, 13, fx0 + 4, 20); ctx.closePath(); ctx.fill(); }
     ctx.font = '700 15px Rajdhani,sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = api.c.ink2; ctx.fillText(`Torch   ·   keys ${3 - keysLeft()}/3   ·   maze ${level + 1}`, 14, 36);
     ctx.textAlign = 'right'; ctx.fillStyle = '#ff5ea8'; ctx.font = '700 17px Rajdhani,sans-serif'; ctx.fillText('♥'.repeat(Math.max(0, hearts)), W - 14, 20);
   });

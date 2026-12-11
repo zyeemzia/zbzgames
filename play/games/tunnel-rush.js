@@ -48,6 +48,11 @@ ZBZ.register({ start(api) {
       }
       ctx.strokeStyle = dark ? `hsla(${hue},95%,68%,${fade * .55})` : `hsla(${hue},80%,45%,${fade * .45})`; ctx.lineWidth = 1 + fade * 1.5; ctx.beginPath(); for (let k = 0; k <= SIDES; k++) { const [x, y] = pt(k, z0); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
     }
+    // the light at the far end, and running lights that race along every edge of the tunnel
+    { const er = rad(3.2), eg = ctx.createRadialGradient(cx, cy, 0, cx, cy, er); eg.addColorStop(0, dark ? 'rgba(255,255,255,.9)' : 'rgba(255,255,255,1)'); eg.addColorStop(.25, dark ? `hsla(${hue},95%,72%,.5)` : `hsla(${hue},90%,80%,.7)`); eg.addColorStop(1, `hsla(${hue},95%,72%,0)`); ctx.fillStyle = eg; ctx.fillRect(cx - er, cy - er, er * 2, er * 2);
+      ctx.strokeStyle = dark ? `hsla(${(hue + 180) % 360},95%,78%,.75)` : `hsla(${(hue + 180) % 360},85%,42%,.6)`; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath();
+      for (let k = 0; k < SIDES; k++) for (let j = 0; j < 5; j++) { const z = ((j * 3 + k * 1.1 - pos * 1.6) % 15 + 15) % 15 + .5, [xa, ya] = pt(k, z), [xb, yb] = pt(k, z + .35 + z * .05); ctx.moveTo(xa, ya); ctx.lineTo(xb, yb); }
+      ctx.stroke(); ctx.lineCap = 'butt'; }
     // gates, far to near
     gates.slice().sort((p, q) => q.z - p.z).forEach(g => {
       const z = g.z - pos; if (z < .34 || z > FAR) return; const r = rad(z), fade = Math.min(1, (FAR - z) / 3);
@@ -57,15 +62,27 @@ ZBZ.register({ start(api) {
         ctx.fillStyle = g.hit ? '#ff5470' : `hsl(${(hue + 150 + g.hue * .2) % 360},88%,${dark ? 58 : 52}%)`;
         ctx.beginPath(); ctx.moveTo(cx + Math.cos(q0) * r, cy + Math.sin(q0) * r); ctx.lineTo(cx + Math.cos(q1) * r, cy + Math.sin(q1) * r); ctx.lineTo(cx + Math.cos(q1) * ri, cy + Math.sin(q1) * ri); ctx.lineTo(cx + Math.cos(q0) * ri, cy + Math.sin(q0) * ri); ctx.closePath(); ctx.fill();
         ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = Math.max(1, r * .012); ctx.stroke();
+        // each gate panel has a raised inner plate and a dark warning bar across it
+        const qa = q0 + SEG * .12, qb = q1 - SEG * .12; ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.beginPath(); ctx.moveTo(cx + Math.cos(qa) * r * .9, cy + Math.sin(qa) * r * .9); ctx.lineTo(cx + Math.cos(qb) * r * .9, cy + Math.sin(qb) * r * .9); ctx.lineTo(cx + Math.cos(qb) * r * .3, cy + Math.sin(qb) * r * .3); ctx.lineTo(cx + Math.cos(qa) * r * .3, cy + Math.sin(qa) * r * .3); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,40,.3)'; ctx.beginPath(); ctx.moveTo(cx + Math.cos(qa) * r * .7, cy + Math.sin(qa) * r * .7); ctx.lineTo(cx + Math.cos(qb) * r * .7, cy + Math.sin(qb) * r * .7); ctx.lineTo(cx + Math.cos(qb) * r * .58, cy + Math.sin(qb) * r * .58); ctx.lineTo(cx + Math.cos(qa) * r * .58, cy + Math.sin(qa) * r * .58); ctx.closePath(); ctx.fill();
       } else if (!g.done && z < 9) { const q = ang(k + .5); ctx.fillStyle = '#3ddc84'; ctx.beginPath(); ctx.arc(cx + Math.cos(q) * r * .9, cy + Math.sin(q) * r * .9, Math.max(1.5, r * .035), 0, 7); ctx.fill(); }
       ctx.globalAlpha = 1;
     });
+    // the edges of the view fall into shadow, which gives the tunnel its depth
+    { const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .32, W / 2, H / 2, Math.max(W, H) * .72); vg.addColorStop(0, dark ? 'rgba(0,0,12,0)' : 'rgba(40,50,130,0)'); vg.addColorStop(1, dark ? 'rgba(0,0,12,.6)' : 'rgba(40,50,130,.22)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H); }
     // the ship rides the floor
     const sy = Math.min(H - 34, cy + U * .98), s = Math.max(.8, U / 260);
     ctx.save(); ctx.translate(W / 2, sy); ctx.rotate(lean * .28); ctx.scale(s, s);
     ctx.fillStyle = `rgba(86,224,255,${.25 + good * .4})`; ctx.beginPath(); ctx.ellipse(0, 12, 34, 9, 0, 0, 7); ctx.fill();
     const g2 = ctx.createLinearGradient(0, -26, 0, 14); g2.addColorStop(0, '#ffffff'); g2.addColorStop(.4, `hsl(${hue},92%,70%)`); g2.addColorStop(1, `hsl(${hue},80%,38%)`);
     ctx.fillStyle = g2; ctx.shadowColor = `hsl(${hue},95%,65%)`; ctx.shadowBlur = 16; ctx.beginPath(); ctx.moveTo(0, -28); ctx.lineTo(26, 12); ctx.lineTo(0, 4); ctx.lineTo(-26, 12); ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;
+    // hull details: a shaded port side, a spine, a glass canopy, wing-tip lamps and twin engine pods
+    ctx.fillStyle = 'rgba(0,0,50,.2)'; ctx.beginPath(); ctx.moveTo(0, -28); ctx.lineTo(-26, 12); ctx.lineTo(0, 4); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, -28); ctx.lineTo(26, 12); ctx.moveTo(0, -27); ctx.lineTo(0, 4); ctx.stroke();
+    ctx.fillStyle = '#12163a'; ctx.beginPath(); ctx.ellipse(0, -9, 4.2, 8.5, 0, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(140,225,255,.85)'; ctx.beginPath(); ctx.ellipse(-1.2, -11.5, 1.5, 4, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = dark ? '#eef1ff' : '#2b2f6b'; api.rr(ctx, -15, 4.5, 7, 7, 2); ctx.fill(); api.rr(ctx, 8, 4.5, 7, 7, 2); ctx.fill();
+    ctx.fillStyle = `rgba(86,224,255,${.6 + .4 * Math.sin(t * 20)})`; ctx.beginPath(); ctx.ellipse(-11.5, 13, 2.6, 4 + good * 4, 0, 0, 7); ctx.ellipse(11.5, 13, 2.6, 4 + good * 4, 0, 0, 7); ctx.fill();
+    const bl = Math.sin(t * 6) > 0; ctx.fillStyle = bl ? '#ff5470' : 'rgba(255,84,112,.35)'; ctx.beginPath(); ctx.arc(-24, 11, 1.8, 0, 7); ctx.fill(); ctx.fillStyle = bl ? 'rgba(61,220,132,.35)' : '#3ddc84'; ctx.beginPath(); ctx.arc(24, 11, 1.8, 0, 7); ctx.fill();
     ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.moveTo(-7, 8); ctx.lineTo(0, 16 + Math.random() * 8); ctx.lineTo(7, 8); ctx.closePath(); ctx.fill();
     ctx.restore();
     if (flash > 0) { ctx.fillStyle = `rgba(255,84,112,${flash * .3})`; ctx.fillRect(0, 0, W, H); }

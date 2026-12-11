@@ -73,35 +73,66 @@ ZBZ.register({ start(api) {
     ctx.fillStyle = api.c.dark ? 'rgba(255,255,255,.1)' : 'rgba(20,30,90,.1)'; api.rr(ctx, 16, 42, W - 32, 8, 4); ctx.fill();
     const k = Math.max(0, timeLeft / 60);
     ctx.fillStyle = timeLeft > 20 ? '#3ddc84' : timeLeft > 9 ? '#ffd23f' : '#ff5470'; api.rr(ctx, 16, 42, Math.max(8, (W - 32) * Math.min(1, k)), 8, 4); ctx.fill();
-    // where you have been
-    ctx.fillStyle = `hsla(${api.hue},85%,58%,${api.c.dark ? .16 : .13})`;
-    seen.forEach(i => { ctx.fillRect(ox + (i % cols) * c, oy + Math.floor(i / cols) * c, c, c); });
-    // walls
-    ctx.strokeStyle = `hsl(${api.hue},85%,${api.c.dark ? 68 : 44}%)`; ctx.lineWidth = Math.max(2, c * .1); ctx.lineCap = 'round';
-    ctx.shadowColor = `hsl(${api.hue},95%,60%)`; ctx.shadowBlur = api.c.dark ? 8 : 0;
-    ctx.beginPath();
-    for (let i = 0; i < cols * rows; i++) {
-      const x = ox + (i % cols) * c, y = oy + Math.floor(i / cols) * c;
-      if (!(open[i] & N)) { ctx.moveTo(x, y); ctx.lineTo(x + c, y); }
-      if (!(open[i] & Wb)) { ctx.moveTo(x, y); ctx.lineTo(x, y + c); }
-      if (i % cols === cols - 1) { ctx.moveTo(x + c, y); ctx.lineTo(x + c, y + c); }
-      if (i >= cols * (rows - 1)) { ctx.moveTo(x, y + c); ctx.lineTo(x + c, y + c); }
-    }
-    ctx.stroke(); ctx.shadowBlur = 0;
+    // the garden: a framed lawn with mown stripes and a few daisies
+    const dk = api.c.dark, bw = c * cols, bh = c * rows, T = api.time();
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; api.rr(ctx, ox - 6, oy - 1, bw + 12, bh + 11, 9); ctx.fill();
+    const lawn = ctx.createLinearGradient(0, oy, 0, oy + bh); lawn.addColorStop(0, dk ? '#14442f' : '#a3e591'); lawn.addColorStop(1, dk ? '#0a2a1e' : '#72c96c');
+    ctx.fillStyle = lawn; api.rr(ctx, ox - 6, oy - 6, bw + 12, bh + 12, 9); ctx.fill();
+    ctx.fillStyle = dk ? 'rgba(255,255,255,.035)' : 'rgba(255,255,255,.15)'; for (let x = 0; x < cols; x += 2) ctx.fillRect(ox + x * c, oy, c, bh);
+    for (let i = 0; i < 26; i++) { const qx = ox + ((i * 61.7) % bw), qy = oy + ((i * 37.3 + 11) % bh); ctx.fillStyle = i % 3 ? (dk ? 'rgba(120,220,150,.25)' : 'rgba(40,130,60,.3)') : (dk ? 'rgba(255,240,170,.55)' : '#fffbe0'); ctx.beginPath(); ctx.arc(qx, qy, i % 3 ? 1.4 : 2, 0, 7); ctx.fill(); }
+    // where you have been: stepping stones in the game's colour
+    ctx.fillStyle = `hsla(${api.hue},85%,${dk ? 64 : 52}%,${dk ? .24 : .26})`;
+    seen.forEach(i => { api.rr(ctx, ox + (i % cols) * c + c * .14, oy + Math.floor(i / cols) * c + c * .14, c * .72, c * .72, c * .22); ctx.fill(); });
+    // walls: clipped hedges with a shadow on the grass and leafy tops
+    const hedge = () => {
+      ctx.beginPath();
+      for (let i = 0; i < cols * rows; i++) {
+        const x = ox + (i % cols) * c, y = oy + Math.floor(i / cols) * c;
+        if (!(open[i] & N)) { ctx.moveTo(x, y); ctx.lineTo(x + c, y); }
+        if (!(open[i] & Wb)) { ctx.moveTo(x, y); ctx.lineTo(x, y + c); }
+        if (i % cols === cols - 1) { ctx.moveTo(x + c, y); ctx.lineTo(x + c, y + c); }
+        if (i >= cols * (rows - 1)) { ctx.moveTo(x, y + c); ctx.lineTo(x + c, y + c); }
+      }
+    };
+    const lw = Math.max(3, c * .17); ctx.lineCap = 'round';
+    ctx.save(); ctx.translate(0, lw * .45); ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = lw; hedge(); ctx.stroke(); ctx.restore();
+    ctx.strokeStyle = dk ? '#2a8f52' : '#2b8a3e'; ctx.lineWidth = lw; ctx.shadowColor = `hsl(${api.hue},95%,60%)`; ctx.shadowBlur = dk ? 8 : 0; hedge(); ctx.stroke(); ctx.shadowBlur = 0;
+    ctx.save(); ctx.translate(0, -lw * .16); ctx.strokeStyle = dk ? '#6be08f' : '#8ce99a'; ctx.lineWidth = lw * .42; ctx.setLineDash([.1, lw * .85]); hedge(); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+    ctx.lineCap = 'butt';
+    // the way out: a gold star on a lit stone
     const star = (cx, cy, r, color) => {
-      ctx.fillStyle = color; ctx.shadowColor = color; ctx.shadowBlur = 14; ctx.beginPath();
+      const sg = ctx.createRadialGradient(cx - r * .3, cy - r * .35, r * .05, cx, cy, r); sg.addColorStop(0, '#fffbe0'); sg.addColorStop(.5, color); sg.addColorStop(1, '#f08c00');
+      ctx.fillStyle = sg; ctx.shadowColor = color; ctx.shadowBlur = 14; ctx.beginPath();
       for (let j = 0; j < 10; j++) { const a = -Math.PI / 2 + j * Math.PI / 5, rr = j % 2 ? r * .45 : r; ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
       ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.strokeStyle = 'rgba(150,80,0,.7)'; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(cx - r * .2, cy - r * .22, r * .12, 0, 7); ctx.fill();
     };
+    { const ex = ox + (exit % cols + .5) * c, ey = oy + (rows - .5) * c, eg = ctx.createRadialGradient(ex, ey, c * .05, ex, ey, c * .5); eg.addColorStop(0, 'rgba(255,225,120,.55)'); eg.addColorStop(1, 'rgba(255,225,120,0)'); ctx.fillStyle = eg; ctx.beginPath(); ctx.arc(ex, ey, c * .5, 0, 7); ctx.fill(); }
     star(ox + (exit % cols + .5) * c, oy + (rows - .5) * c, c * (.32 + .04 * Math.sin(api.time() * 5) + pulse * .3), '#ffd23f');
+    // the gem: a cut stone with a bright top facet
     if (gem >= 0) {
       const gx = ox + (gem % cols + .5) * c, gy = oy + (Math.floor(gem / cols) + .5) * c, r = c * .2;
+      ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(gx, gy + r * 1.15, r * .7, r * .22, 0, 0, 7); ctx.fill();
       ctx.fillStyle = '#56e0ff'; ctx.shadowColor = '#56e0ff'; ctx.shadowBlur = 12; ctx.beginPath(); ctx.moveTo(gx, gy - r); ctx.lineTo(gx + r, gy); ctx.lineTo(gx, gy + r); ctx.lineTo(gx - r, gy); ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.fillStyle = '#1c9fd0'; ctx.beginPath(); ctx.moveTo(gx + r, gy); ctx.lineTo(gx, gy + r); ctx.lineTo(gx, gy); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#d6f8ff'; ctx.beginPath(); ctx.moveTo(gx, gy - r); ctx.lineTo(gx - r, gy); ctx.lineTo(gx, gy); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = `rgba(255,255,255,${.4 + .5 * Math.abs(Math.sin(T * 3))})`; ctx.beginPath(); ctx.arc(gx + r * .3, gy - r * .35, r * .12, 0, 7); ctx.fill();
     }
-    // the runner
-    const cx = ox + (px + .5) * c, cy = oy + (py + .5) * c, g = ctx.createRadialGradient(cx - c * .08, cy - c * .1, 1, cx, cy, c * .34);
+    // the runner: a round little fellow who looks where he is going, hops as he runs and blinks
+    const cx = ox + (px + .5) * c, mvx = tx - px, mvy = ty - py, mv = Math.hypot(mvx, mvy), lx = mv > .02 ? mvx / mv : 0, ly = mv > .02 ? mvy / mv : 0, br = c * .3;
+    const cy = oy + (py + .5) * c - (mv > .02 ? Math.abs(Math.sin(T * 18)) * c * .05 : 0), g = ctx.createRadialGradient(cx - c * .08, cy - c * .1, 1, cx, cy, c * .34);
     g.addColorStop(0, '#fff'); g.addColorStop(.35, '#ff9ecb'); g.addColorStop(1, '#ff5ea8');
-    ctx.fillStyle = g; ctx.shadowColor = '#ff5ea8'; ctx.shadowBlur = 16; ctx.beginPath(); ctx.arc(cx, cy, c * .3, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(cx, oy + (py + .5) * c + br * .9, br * .8, br * .25, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#d6397f'; ctx.beginPath(); ctx.ellipse(cx - br * .42, cy + br * .88, br * .26, br * .15, 0, 0, 7); ctx.ellipse(cx + br * .42, cy + br * .88, br * .26, br * .15, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = g; ctx.shadowColor = '#ff5ea8'; ctx.shadowBlur = 16; ctx.beginPath(); ctx.arc(cx, cy, br, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(150,20,80,.5)'; ctx.lineWidth = 1; ctx.stroke();
+    const ex0 = cx + lx * br * .22, ey0 = cy - br * .12 + ly * br * .22;
+    if (T % 3.4 < .12) { ctx.strokeStyle = '#3b0a24'; ctx.lineWidth = Math.max(1, br * .1); ctx.beginPath(); ctx.moveTo(ex0 - br * .52, ey0); ctx.lineTo(ex0 - br * .2, ey0); ctx.moveTo(ex0 + br * .2, ey0); ctx.lineTo(ex0 + br * .52, ey0); ctx.stroke(); }
+    else {
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ex0 - br * .36, ey0, br * .24, 0, 7); ctx.arc(ex0 + br * .36, ey0, br * .24, 0, 7); ctx.fill();
+      ctx.fillStyle = '#2a0a1c'; ctx.beginPath(); ctx.arc(ex0 - br * .36 + lx * br * .09, ey0 + ly * br * .09, br * .12, 0, 7); ctx.arc(ex0 + br * .36 + lx * br * .09, ey0 + ly * br * .09, br * .12, 0, 7); ctx.fill();
+    }
+    ctx.strokeStyle = '#7a1446'; ctx.lineWidth = Math.max(1, br * .09); ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(ex0, ey0 + br * .3, br * .22, .25, Math.PI - .25); ctx.stroke(); ctx.lineCap = 'butt';
     if (timeLeft <= 0) api.end(`You escaped ${level - 1} maze${level === 2 ? '' : 's'}.`);
   });
 } });

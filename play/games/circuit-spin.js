@@ -72,25 +72,44 @@ ZBZ.register({ start(api) {
     ctx.fillStyle = api.c.dark ? 'rgba(150,160,255,.16)' : 'rgba(60,70,140,.14)'; api.rr(ctx, 14, 36, W - 28, 8, 4); ctx.fill();
     ctx.fillStyle = timeLeft < 12 ? '#ff5470' : '#3ddc84'; api.rr(ctx, 14, 36, Math.max(8, (W - 28) * Math.min(1, timeLeft / 120)), 8, 4); ctx.fill();
     ctx.textAlign = 'left';
+    // the circuit board: a green plate with a shadow, a gold edge and gold pads in the corners
+    const dk = api.c.dark, bx0 = ox - 7, by0 = oy - 7, bs = c * N + 14;
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; api.rr(ctx, bx0 + 2, by0 + 6, bs, bs, c * .2); ctx.fill();
+    const pcb = ctx.createLinearGradient(bx0, by0, bx0 + bs, by0 + bs); pcb.addColorStop(0, dk ? '#0f423a' : '#2c8f6c'); pcb.addColorStop(1, dk ? '#061f1c' : '#155f45');
+    ctx.fillStyle = pcb; api.rr(ctx, bx0, by0, bs, bs, c * .2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,214,130,.55)'; ctx.lineWidth = 1.5; api.rr(ctx, bx0 + 1.5, by0 + 1.5, bs - 3, bs - 3, c * .19); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,214,130,.8)'; for (const [qx, qy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { ctx.beginPath(); ctx.arc(bx0 + 6 + qx * (bs - 12), by0 + 6 + qy * (bs - 12), 2.2, 0, 7); ctx.fill(); }
     cells.forEach((cell, i) => {
       const x = ox + (i % N) * c, y = oy + Math.floor(i / N) * c, mx = x + c / 2, my = y + c / 2;
       cell.a += (0 - cell.a) * Math.min(1, dt * 16);
-      ctx.fillStyle = cell.lit ? (api.c.dark ? 'rgba(86,224,255,.1)' : 'rgba(14,165,233,.12)') : (api.c.dark ? 'rgba(150,160,255,.07)' : 'rgba(60,70,140,.07)');
-      api.rr(ctx, x + 3, y + 3, c - 6, c - 6, c * .16); ctx.fill();
+      ctx.fillStyle = cell.lit ? 'rgba(86,224,255,.14)' : 'rgba(0,0,0,.22)';
+      api.rr(ctx, x + 3, y + 3, c - 6, c - 6, c * .16); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.09)'; ctx.lineWidth = 1; ctx.stroke();
       if (i === cur) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3; api.rr(ctx, x + 3, y + 3, c - 6, c - 6, c * .16); ctx.stroke(); }
       ctx.save(); ctx.translate(mx, my); ctx.rotate(cell.a);
-      const col = cell.lit ? '#56e0ff' : (api.c.dark ? '#59608f' : '#9aa1c7');
-      ctx.strokeStyle = col; ctx.lineWidth = Math.max(4, c * .15); ctx.lineCap = 'butt';
-      if (cell.lit) { ctx.shadowColor = '#56e0ff'; ctx.shadowBlur = 14; }
+      const col = cell.lit ? '#56e0ff' : (dk ? '#8a7350' : '#dcc79c'), lw = Math.max(4, c * .15);
+      // each trace: a dark bed, the copper or live wire, then a bright core (with power running along it when live)
+      ctx.lineCap = 'butt'; ctx.beginPath();
       let ends = 0;
-      for (let d = 0; d < 4; d++) if (cell.m & (1 << d)) { ends++; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(DX[d] * c / 2, DY[d] * c / 2); ctx.stroke(); }
+      for (let d = 0; d < 4; d++) if (cell.m & (1 << d)) { ends++; ctx.moveTo(0, 0); ctx.lineTo(DX[d] * c / 2, DY[d] * c / 2); }
+      ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = lw + 4; ctx.stroke();
+      ctx.strokeStyle = col; ctx.lineWidth = lw; if (cell.lit) { ctx.shadowColor = '#56e0ff'; ctx.shadowBlur = 14; } ctx.stroke(); ctx.shadowBlur = 0;
+      if (cell.lit) { ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = Math.max(1.5, lw * .28); ctx.setLineDash([c * .14, c * .2]); ctx.lineDashOffset = -t * c * .9; ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0; }
+      else { ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = Math.max(1, lw * .2); ctx.stroke(); }
       if (i === src) {
-        ctx.fillStyle = '#ffd23f'; ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 18 + 6 * Math.sin(t * 4);
-        ctx.beginPath(); ctx.arc(0, 0, c * .2, 0, 7); ctx.fill();
+        // the power core: a glowing gold cell with a bolt on it
+        const cg = ctx.createRadialGradient(-c * .06, -c * .07, c * .02, 0, 0, c * .22); cg.addColorStop(0, '#fffbe0'); cg.addColorStop(.6, '#ffd23f'); cg.addColorStop(1, '#d98a00');
+        ctx.fillStyle = cg; ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 18 + 6 * Math.sin(t * 4);
+        ctx.beginPath(); ctx.arc(0, 0, c * .2, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+        const u = c * .1; ctx.rotate(-cell.a); ctx.fillStyle = '#5a3a00'; ctx.beginPath(); ctx.moveTo(u * .3, -u * 1.3); ctx.lineTo(-u * .8, u * .2); ctx.lineTo(-u * .05, u * .2); ctx.lineTo(-u * .3, u * 1.3); ctx.lineTo(u * .8, -u * .2); ctx.lineTo(u * .05, -u * .2); ctx.closePath(); ctx.fill();
       } else if (ends === 1) {
-        ctx.fillStyle = cell.lit ? '#fff7c2' : (api.c.dark ? '#2a3065' : '#cfd4ee'); ctx.beginPath(); ctx.arc(0, 0, c * .19, 0, 7); ctx.fill();
-        ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.stroke();
-      } else { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(0, 0, c * .1, 0, 7); ctx.fill(); }
+        // an end lamp: a dark socket and a bulb that shines when the power reaches it
+        ctx.fillStyle = '#0c1220'; ctx.beginPath(); ctx.arc(0, 0, c * .22, 0, 7); ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = cell.lit ? '#fff7c2' : (dk ? '#2a3065' : '#56607c'); if (cell.lit) { ctx.shadowColor = '#ffe27a'; ctx.shadowBlur = 14; } ctx.beginPath(); ctx.arc(0, 0, c * .15, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+        ctx.fillStyle = cell.lit ? '#ffffff' : 'rgba(255,255,255,.28)'; ctx.beginPath(); ctx.arc(-c * .05, -c * .05, c * .04, 0, 7); ctx.fill();
+      } else {
+        // a solder joint with a glint
+        ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(0, 0, lw / 2 + 2, 0, 7); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(0, 0, c * .1, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.arc(-c * .03, -c * .03, c * .03, 0, 7); ctx.fill();
+      }
       ctx.restore(); ctx.shadowBlur = 0;
     });
   });
