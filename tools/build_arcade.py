@@ -486,9 +486,13 @@ def card(g):
         kids += '<i class="new">New</i>'
     names = [n for c, n in CATS if c in g['cats'] and c not in ('kids', 'new')]
     cat = ' · '.join(names[:2]) if names else 'Kids'
+    art = os.path.join(ROOT, 'play', 'art', g['id'] + '.webp')
+    # Real picture of the game (tools/make_art.py); the coloured tile stays as the fallback.
+    shot = (f'<img class="shot" src="/play/art/{g["id"]}.webp?v={os.path.getsize(art)}" alt="" width="480" height="300" loading="lazy" decoding="async" '
+            'onerror="this.parentNode.classList.remove(\'pic\');this.remove()">') if os.path.exists(art) else ''
     return (f'<a class="game" href="/play/{g["id"]}/" data-id="{g["id"]}" data-cats="{" ".join(g["cats"])}" '
             f'data-name="{e(g["name"].lower() + " " + g["desc"].lower())}" style="--h:{g["hue"]}">'
-            f'<div class="art" aria-hidden="true"><span class="ico">{g["icon"]}</span><em class="playpill">Play</em></div>'
+            f'<div class="art{" pic" if shot else ""}" aria-hidden="true">{shot}<span class="ico">{g["icon"]}</span><em class="playpill">Play</em></div>'
             f'{kids}<span class="best" hidden></span>'
             f'<div class="body"><small class="cat">{e(cat)}</small><h3 data-noi18n>{e(g["name"])}</h3><p>{e(desc_of(g))}</p></div></a>')
 

@@ -126,6 +126,15 @@ button { font-family: inherit; }
 .game .art::after { content: ''; position: absolute; width: 44%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, .42), rgba(255, 255, 255, .1) 60%); border: 1px solid rgba(255, 255, 255, .35); box-shadow: 0 12px 30px -8px rgba(0, 0, 0, .45); transition: transform .3s; }
 .game .ico { position: relative; z-index: 1; font-size: 3.1rem; line-height: 1; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, .4)); transition: transform .3s cubic-bezier(.2, 1.6, .4, 1); }
 .game:hover .ico { transform: scale(1.16) rotate(-6deg); } .game:hover .art::after { transform: scale(1.12); }
+.game .shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .45s cubic-bezier(.2, .8, .3, 1); }
+.game:hover .shot, .game:focus-visible .shot { transform: scale(1.07); }
+.game .art.pic::before { display: none; }
+.game .art.pic::after { inset: 0; width: auto; aspect-ratio: auto; border-radius: 0; border: 0; background: linear-gradient(180deg, rgba(255, 255, 255, .1), transparent 22%, transparent 58%, rgba(5, 6, 15, .5)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
+.game:hover .art.pic::after { transform: none; }
+.game .art.pic .ico { position: absolute; left: 10px; bottom: 10px; width: 40px; height: 40px; display: grid; place-items: center; font-size: 1.45rem; border-radius: 13px; filter: none; background: linear-gradient(135deg, hsl(var(--h) 82% 52%), hsl(calc(var(--h) + 30) 78% 30%)); box-shadow: 0 8px 16px -6px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .45); }
+.row .game .art.pic .ico, .more .game .art.pic .ico { left: 6px; bottom: 6px; width: 30px; height: 30px; font-size: 1.05rem; border-radius: 10px; }
+.pick .game .art.pic .ico { width: 54px; height: 54px; font-size: 2rem; border-radius: 16px; }
+@media (max-width: 560px) { .game .art.pic .ico { left: 7px; bottom: 7px; width: 32px; height: 32px; font-size: 1.15rem; border-radius: 10px; } .pick .game .art.pic .ico { width: 40px; height: 40px; font-size: 1.45rem; border-radius: 13px; } }
 .playpill { position: absolute; z-index: 2; right: 10px; bottom: 10px; font-style: normal; font-weight: 700; font-size: .82rem; letter-spacing: .08em; text-transform: uppercase; color: #12163a; background: #fff; padding: 4px 12px; border-radius: 999px; opacity: 0; transform: translateY(6px); transition: opacity .2s, transform .2s; box-shadow: 0 8px 18px -8px rgba(0, 0, 0, .6); }
 .game:hover .playpill, .game:focus-visible .playpill { opacity: 1; transform: none; }
 .game .body { padding: 12px 14px 15px; }
@@ -276,7 +285,7 @@ button { font-family: inherit; }
 .el-msg { margin: 0; font-size: 1.4rem; font-weight: 700; min-height: 1.5em; }
 .el-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; aspect-ratio: 1; border-radius: 30px; background: #14172e; box-shadow: 0 0 0 6px #14172e, 0 0 0 7px rgba(150, 160, 255, .3), 0 20px 30px -16px rgba(0, 0, 20, .7); }
 .el-pad { position: relative; border: 0; border-radius: 26px; cursor: pointer; touch-action: manipulation; transition: background-color .1s, transform .1s, box-shadow .1s;
-  background: radial-gradient(ellipse 60% 42% at 34% 24%, rgba(255, 255, 255, .3), transparent 70%), radial-gradient(circle at 50% 45%, transparent 55%, rgba(0, 0, 0, .38)), color-mix(in srgb, var(--c) 36%, #171a36);
+  background: radial-gradient(ellipse 60% 42% at 34% 24%, rgba(255, 255, 255, .3), transparent 70%), radial-gradient(circle at 50% 45%, transparent 58%, rgba(0, 0, 0, .26)), color-mix(in srgb, var(--c) 56%, #1d2146);
   box-shadow: inset 0 2px 1px rgba(255, 255, 255, .28), inset 0 -7px 10px rgba(0, 0, 0, .35), 0 0 0 2px #07091a, 0 3px 5px rgba(0, 0, 0, .5); }
 .el-pad.on { transform: scale(.96);
   background: radial-gradient(ellipse 60% 42% at 34% 24%, rgba(255, 255, 255, .85), transparent 70%), radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--c) 55%, #fff), var(--c) 72%);

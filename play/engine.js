@@ -66,7 +66,7 @@
     ctx.measureText = s => { const [r, nf] = fit(s); if (!nf) return mt(r); const old = ctx.font; ctx.font = nf; const m = mt(r); ctx.font = old; return m; };
   }
   const hue = meta.hue === undefined ? 250 : meta.hue;
-  let calm = false;
+  let calm = false, bgPic = null;
   try { calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { /* old browser */ }
   /* Theme colours for canvas games, read from the page's CSS so a game is
      light in the light theme and dark in the dark one, and follows a switch. */
@@ -309,6 +309,28 @@
         ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
       },
       bg(ctx, W, H) {
+        // The still part of the backdrop is painted once and kept as a picture: laying that down is far
+        // cheaper on a phone than four full-screen gradients every frame.
+        let sc = 0; try { sc = Math.abs(ctx.getTransform().a); } catch { /* old browser: paint directly */ }
+        const pw = Math.ceil(W * sc), ph = Math.ceil(H * sc), key = pw + 'x' + ph + '|' + hue + '|' + colors.bg + colors.bg2 + colors.dark;
+        if (sc > 0 && pw > 0 && ph > 0 && pw * ph <= 6e6 && ctx.canvas !== (bgPic && bgPic.cv)) {
+          if (!bgPic || bgPic.key !== key) {
+            try { const cv = (bgPic && bgPic.cv) || document.createElement('canvas'); cv.width = pw; cv.height = ph; const c2 = cv.getContext('2d'); c2.setTransform(sc, 0, 0, sc, 0, 0); bgPic = { key: '', cv }; api.bgStill(c2, W, H); bgPic.key = key; } catch { bgPic = null; }
+          }
+          if (bgPic && bgPic.key === key) ctx.drawImage(bgPic.cv, 0, 0, W, H); else api.bgStill(ctx, W, H);
+        } else api.bgStill(ctx, W, H);
+        if (calm) return;
+        // slow drifting motes give every canvas game some depth; they stop with the game clock
+        const tt = api.time();
+        ctx.fillStyle = `hsl(${hue},90%,${colors.dark ? 80 : 42}%)`;
+        for (let i = 0; i < MOTES.length; i++) {
+          const m = MOTES[i], x = (m[0] * W + tt * (5 + m[2] * 12)) % (W + 20) - 10, y = (m[1] * H + tt * (3 + m[2] * 8)) % (H + 20) - 10;
+          ctx.globalAlpha = (colors.dark ? .34 : .2) * (.3 + .7 * Math.abs(Math.sin(tt * (.4 + m[2]) + i)));
+          ctx.beginPath(); ctx.arc(x, y, .8 + m[2] * 1.7, 0, 7); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      },
+      bgStill(ctx, W, H) {
         const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, colors.bg); g.addColorStop(1, colors.bg2);
         ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
         const r = ctx.createRadialGradient(W / 2, 0, 0, W / 2, 0, Math.max(W, H) * .85);
@@ -321,16 +343,6 @@
         const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .45, W / 2, H / 2, Math.hypot(W, H) * .62);
         vg.addColorStop(0, 'rgba(0,0,20,0)'); vg.addColorStop(1, colors.dark ? 'rgba(0,0,20,.42)' : 'rgba(40,50,120,.12)');
         ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
-        if (calm) return;
-        // slow drifting motes give every canvas game some depth; they stop with the game clock
-        const tt = api.time();
-        ctx.fillStyle = `hsl(${hue},90%,${colors.dark ? 80 : 42}%)`;
-        for (let i = 0; i < MOTES.length; i++) {
-          const m = MOTES[i], x = (m[0] * W + tt * (5 + m[2] * 12)) % (W + 20) - 10, y = (m[1] * H + tt * (3 + m[2] * 8)) % (H + 20) - 10;
-          ctx.globalAlpha = (colors.dark ? .34 : .2) * (.3 + .7 * Math.abs(Math.sin(tt * (.4 + m[2]) + i)));
-          ctx.beginPath(); ctx.arc(x, y, .8 + m[2] * 1.7, 0, 7); ctx.fill();
-        }
-        ctx.globalAlpha = 1;
       },
       score(n) {
         score = Math.max(0, Math.round(n)); paint();

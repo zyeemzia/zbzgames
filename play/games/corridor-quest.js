@@ -37,6 +37,17 @@ ZBZ.register({ start(api) {
   api.probe = () => ({ px, py, pa, N, map, goal, level, lock, timeLeft, found, gems: gems.filter(g => !g.got).length });
   build();
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  // Drawing helpers. Colour words are built once and kept, gradients are kept until the size, theme or level colour changes,
+  // and the map is kept on a spare canvas (where there is one) until a new square is seen.
+  const spare = () => { try { const c = document.createElement('canvas'), g = c.getContext('2d'); return g && g.drawImage ? { c, g } : null; } catch { return null; } };
+  const M = spare(); let pal = '', wall = [], neon = [], fogs = [], gk = '', pool = null, vg = null, sk = '', sky = null, fl = null, cn = 0, cD = [], cT = [], cH = [], cK = null, cQ = null, cR = null, cF = null, seenV = 0, mk = '', mMap = null, mX = 0, mY = 0;
+  function mini(q, ox, oy, ms, cs, dark, hue) {
+    q.fillStyle = dark ? 'rgba(6,8,24,.72)' : 'rgba(255,255,255,.78)'; api.rr(q, ox - 6, oy - 6, ms + 12, ms + 12, 10); q.fill();
+    // a thin glowing frame round the map
+    q.strokeStyle = `hsla(${(hue + 150) % 360},90%,${dark ? 68 : 42}%,.7)`; q.lineWidth = 1.5; q.stroke();
+    const cw = `hsl(${hue},55%,${dark ? 42 : 48}%)`, cf = dark ? 'rgba(255,255,255,.1)' : 'rgba(20,30,90,.08)';
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (seen[y][x]) { q.fillStyle = map[y][x] ? cw : cf; q.fillRect(ox + x * cs, oy + y * cs, cs + .5, cs + .5); }
+  }
   api.loop(dt => {
     const W = w(), H = h(); t += dt; flash = Math.max(0, flash - dt * 2.5);
     if (!lock) {
@@ -53,7 +64,7 @@ ZBZ.register({ start(api) {
       if (free(px + mx, py)) px += mx; if (free(px, py + my)) py += my;
       if (fwd || side) walk += dt * 9;
       const cx = Math.floor(px), cy = Math.floor(py);
-      for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++) if (y >= 0 && x >= 0 && y < N && x < N) seen[y][x] = true;
+      for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++) if (y >= 0 && x >= 0 && y < N && x < N && !seen[y][x]) { seen[y][x] = true; seenV++; }
       for (const g of gems) if (!g.got && Math.hypot(g.x - px, g.y - py) < .45) { g.got = true; found++; api.add(5); api.sfx('star'); flash = .5; api.fx.text(W / 2, H * .42, 'Crystal +5', '#56e0ff', 22); }
       if (Math.hypot(goal.x - px, goal.y - py) < .5) {
         lock = true; const pts = 30 + level * 10; api.add(pts); api.sfx('win'); api.fx.burst(W / 2, H / 2, '#3ddc84', 26); api.fx.text(W / 2, H * .4, 'Portal found! +' + pts, '#3ddc84', 24);
@@ -61,40 +72,60 @@ ZBZ.register({ start(api) {
       } else if (timeLeft <= 0) { lock = true; api.end(`You cleared ${level} maze${level === 1 ? '' : 's'} and found ${found} crystal${found === 1 ? '' : 's'}. Watch the arrow: it points at the portal.`); return; }
     }
     // ---- the view ----
-    const dark = api.c.dark, HZ = H / 2 + Math.sin(walk) * 3, hue = (api.hue + level * 37) % 360;
-    const sky = ctx.createLinearGradient(0, 0, 0, HZ); sky.addColorStop(0, dark ? '#03040c' : '#9aa6e8'); sky.addColorStop(1, dark ? `hsl(${hue},60%,16%)` : `hsl(${hue},70%,86%)`);
+    const dark = api.c.dark, HZ = H / 2 + Math.sin(walk) * 3, hue = (api.hue + level * 37) % 360, h2 = (hue + 150) % 360;
+    if (pal !== hue + '|' + dark) { pal = hue + '|' + dark; neon = []; fogs = []; wall = [0, 1, 2, 3, 4, 5].map(k => { const lum = (k > 2 ? 40 : 54) - (k % 3 === 2 ? 14 : k % 3 === 1 ? 7 : 0); return `hsl(${hue},${dark ? 62 : 55}%,${dark ? lum : lum + 16}%)`; }); }
+    if (sk !== HZ + '|' + H + '|' + pal) {
+      sk = HZ + '|' + H + '|' + pal;
+      sky = ctx.createLinearGradient(0, 0, 0, HZ); sky.addColorStop(0, dark ? '#03040c' : '#9aa6e8'); sky.addColorStop(1, dark ? `hsl(${hue},60%,16%)` : `hsl(${hue},70%,86%)`);
+      fl = ctx.createLinearGradient(0, HZ, 0, H); fl.addColorStop(0, dark ? `hsl(${hue},50%,10%)` : `hsl(${hue},40%,78%)`); fl.addColorStop(1, dark ? `hsl(${hue},45%,24%)` : `hsl(${hue},45%,58%)`);
+    }
+    if (gk !== W + '|' + H + '|' + pal) {
+      gk = W + '|' + H + '|' + pal;
+      pool = ctx.createRadialGradient(W / 2, H, 0, W / 2, H, Math.max(W, H) * .6); pool.addColorStop(0, dark ? `hsla(${h2},90%,70%,.22)` : 'rgba(255,255,255,.42)'); pool.addColorStop(1, 'rgba(255,255,255,0)');
+      vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(0,0,0,${dark ? .5 : .22})`);
+    }
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, HZ + 1);
-    const fl = ctx.createLinearGradient(0, HZ, 0, H); fl.addColorStop(0, dark ? `hsl(${hue},50%,10%)` : `hsl(${hue},40%,78%)`); fl.addColorStop(1, dark ? `hsl(${hue},45%,24%)` : `hsl(${hue},45%,58%)`);
     ctx.fillStyle = fl; ctx.fillRect(0, HZ, W, H - HZ);
     // stars that turn with you at night, and a pool of lamp light on the floor ahead
     if (dark) { ctx.fillStyle = '#fff'; for (let i = 0; i < 40; i++) { ctx.globalAlpha = .25 + .5 * Math.abs(Math.sin(t * .8 + i * 1.3)); ctx.fillRect((((i * 131.7 - pa * W * .6) % W) + W) % W, (i * 29.3) % (HZ * .8), 1.6, 1.6); } ctx.globalAlpha = 1; }
-    const pool = ctx.createRadialGradient(W / 2, H, 0, W / 2, H, Math.max(W, H) * .6); pool.addColorStop(0, dark ? `hsla(${(hue + 150) % 360},90%,70%,.22)` : 'rgba(255,255,255,.42)'); pool.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = pool; ctx.fillRect(0, HZ, W, H - HZ);
-    const dx = Math.cos(pa), dy = Math.sin(pa), plx = -dy * .7, ply = dx * .7, step = W > 900 ? 3 : 2, zbuf = [];
-    const fog = dark ? '3,4,12' : '200,206,240';
-    for (let sx = 0; sx < W; sx += step) {
-      const cam = 2 * sx / W - 1, rx = dx + plx * cam, ry = dy + ply * cam;
+    ctx.fillStyle = pool; ctx.fillRect(0, HZ, W, H - HZ);
+    const dx = Math.cos(pa), dy = Math.sin(pa), plx = -dy * .7, ply = dx * .7, step = W > 900 ? 3 : 2, n = Math.ceil(W / step), zbuf = cD;
+    if (cn < n) { cn = n; cK = new Uint8Array(n); cQ = new Uint16Array(n); cR = new Uint16Array(n); cF = new Uint8Array(n); }
+    // first find what every strip of the screen sees, then paint the strips one coat at a time so the brush colour changes as seldom as it can
+    for (let i = 0; i < n; i++) {
+      const sx = i * step, cam = 2 * sx / W - 1, rx = dx + plx * cam, ry = dy + ply * cam;
       let mx = Math.floor(px), my = Math.floor(py);
       const ddx = Math.abs(1 / (rx || 1e-9)), ddy = Math.abs(1 / (ry || 1e-9)), sxs = rx < 0 ? -1 : 1, sys = ry < 0 ? -1 : 1;
       let sdx = (rx < 0 ? px - mx : mx + 1 - px) * ddx, sdy = (ry < 0 ? py - my : my + 1 - py) * ddy, side = 0, guard = 0;
       while (guard++ < 64) { if (sdx < sdy) { sdx += ddx; mx += sxs; side = 0; } else { sdy += ddy; my += sys; side = 1; } if (!open(mx, my)) break; }
-      const d = Math.max(.05, side ? sdy - ddy : sdx - ddx); zbuf.push(d);
-      const hgt = H / d * .82, top = HZ - hgt / 2;
+      const d = Math.max(.05, side ? sdy - ddy : sdx - ddx), hgt = H / d * .82;
       let wx = side ? px + d * rx : py + d * ry; wx -= Math.floor(wx);
-      // wall panels: darker joints at the edges and the middle of each block, a light cap, a shaded band under it and a sheen on the floor
-      const edge = wx < .035 || wx > .965, seam = Math.abs(wx - .5) < .018, lum = (side ? 40 : 54) - (edge ? 14 : seam ? 7 : 0);
-      ctx.fillStyle = `hsl(${hue},${dark ? 62 : 55}%,${dark ? lum : lum + 16}%)`; ctx.fillRect(sx, top, step, hgt);
-      if (hgt > 26) { ctx.fillStyle = dark ? 'rgba(255,255,255,.12)' : 'rgba(255,255,255,.28)'; ctx.fillRect(sx, top, step, hgt * .04); ctx.fillStyle = dark ? 'rgba(0,0,0,.17)' : 'rgba(0,0,0,.07)'; ctx.fillRect(sx, top + hgt * .04, step, hgt * .19); ctx.fillStyle = `hsla(${(hue + 150) % 360},95%,70%,${dark ? .1 : .14})`; ctx.fillRect(sx, top + hgt, step, hgt * .1); }
-      ctx.fillStyle = `hsla(${(hue + 150) % 360},95%,${68 + Math.sin(t * 2 + mx + my) * 8}%,.9)`; ctx.fillRect(sx, HZ - hgt * .32, step, Math.max(1, hgt * .03));
-      ctx.fillStyle = `rgba(0,0,0,${dark ? .28 : .16})`; ctx.fillRect(sx, top + hgt * .86, step, hgt * .14);
-      const f = 1 - 1 / (1 + d * d * .045); if (f > .02) { ctx.fillStyle = `rgba(${fog},${f})`; ctx.fillRect(sx, top - 1, step, hgt + 2); }
+      // wall panels: darker joints at the edges and the middle of each block
+      const f = 1 - 1 / (1 + d * d * .045);
+      cD[i] = d; cH[i] = hgt; cT[i] = HZ - hgt / 2; cK[i] = (side ? 3 : 0) + (wx < .035 || wx > .965 ? 2 : Math.abs(wx - .5) < .018 ? 1 : 0);
+      cQ[i] = Math.round(Math.sin(t * 2 + mx + my) * 128) + 128; cF[i] = f > .02 ? Math.max(1, Math.round(f * 255)) : 0;
     }
+    // neighbouring strips of one height (to a quarter of a pixel) share a run and are painted as one wide strip
+    cR[0] = 0; for (let i = 1, b = 0; i < n; i++) { if (Math.abs(cH[i] - cH[b]) >= .25) b = i; cR[i] = b; }
+    let last = -1;
+    for (let i = 0, j; i < n; i = j) { for (j = i + 1; j < n && cR[j] === cR[i] && cK[j] === cK[i]; j++); if (cK[i] !== last) ctx.fillStyle = wall[last = cK[i]]; ctx.fillRect(i * step, cT[i], (j - i) * step, cH[i]); }
+    // a light cap, a shaded band under it and a sheen on the floor
+    ctx.fillStyle = dark ? 'rgba(255,255,255,.12)' : 'rgba(255,255,255,.28)'; for (let i = 0, j; i < n; i = j) { for (j = i + 1; j < n && cR[j] === cR[i]; j++); if (cH[i] > 26) ctx.fillRect(i * step, cT[i], (j - i) * step, cH[i] * .04); }
+    ctx.fillStyle = dark ? 'rgba(0,0,0,.17)' : 'rgba(0,0,0,.07)'; for (let i = 0, j; i < n; i = j) { for (j = i + 1; j < n && cR[j] === cR[i]; j++); if (cH[i] > 26) ctx.fillRect(i * step, cT[i] + cH[i] * .04, (j - i) * step, cH[i] * .19); }
+    ctx.fillStyle = `hsla(${h2},95%,70%,${dark ? .1 : .14})`; for (let i = 0, j; i < n; i = j) { for (j = i + 1; j < n && cR[j] === cR[i]; j++); if (cH[i] > 26) ctx.fillRect(i * step, cT[i] + cH[i], (j - i) * step, cH[i] * .1); }
+    // the glowing line along the walls, a shadow at their foot, and the haze of distance
+    last = -1;
+    for (let i = 0, j; i < n; i = j) { for (j = i + 1; j < n && cR[j] === cR[i] && cQ[j] === cQ[i]; j++); if (cQ[i] !== last) { last = cQ[i]; ctx.fillStyle = neon[last] || (neon[last] = `hsla(${h2},95%,${68 + (last - 128) / 16}%,.9)`); } ctx.fillRect(i * step, HZ - cH[i] * .32, (j - i) * step, Math.max(1, cH[i] * .03)); }
+    ctx.fillStyle = `rgba(0,0,0,${dark ? .28 : .16})`; for (let i = 0, j; i < n; i = j) { for (j = i + 1; j < n && cR[j] === cR[i]; j++); ctx.fillRect(i * step, cT[i] + cH[i] * .86, (j - i) * step, cH[i] * .14); }
+    last = 0;
+    for (let i = 0, j; i < n; i = j) { for (j = i + 1; j < n && cR[j] === cR[i] && cF[j] === cF[i]; j++); if (!cF[i]) continue; if (cF[i] !== last) { last = cF[i]; ctx.fillStyle = fogs[last] || (fogs[last] = `rgba(${dark ? '3,4,12' : '200,206,240'},${+(last / 255).toFixed(4)})`); } ctx.fillRect(i * step, cT[i] - 1, (j - i) * step, cH[i] + 2); }
     // crystals and the portal, far to near
     const inv = 1 / (plx * dy - dx * ply), things = gems.filter(g => !g.got).map(g => ({ x: g.x, y: g.y, k: 0 })).concat([{ x: goal.x, y: goal.y, k: 1 }]);
     things.forEach(o => { const ox = o.x - px, oy = o.y - py; o.tx = inv * (dy * ox - dx * oy); o.ty = inv * (-ply * ox + plx * oy); });
     things.sort((a, b) => b.ty - a.ty).forEach(o => {
       if (o.ty < .15) return;
       const sx = W / 2 * (1 + o.tx / o.ty), col = Math.floor(sx / step); if (sx < -80 || sx > W + 80) return;
-      if (col >= 0 && col < zbuf.length && zbuf[col] < o.ty - .1) return;
+      if (col >= 0 && col < n && zbuf[col] < o.ty - .1) return;
       const s = H / o.ty * .82, a = Math.min(1, 1.6 / (1 + o.ty * o.ty * .03));
       ctx.save(); ctx.globalAlpha = a;
       if (o.k) {
@@ -120,14 +151,14 @@ ZBZ.register({ start(api) {
       ctx.restore();
     });
     if (flash > 0) { ctx.fillStyle = `rgba(86,224,255,${flash * .35})`; ctx.fillRect(0, 0, W, H); }
-    const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(0,0,0,${dark ? .5 : .22})`);
     ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
     // the map of where you have been, with the portal signal
     const ms = Math.min(120, W * .3), cs = ms / N, ox = W - ms - 12, oy = 12;
-    ctx.fillStyle = dark ? 'rgba(6,8,24,.72)' : 'rgba(255,255,255,.78)'; api.rr(ctx, ox - 6, oy - 6, ms + 12, ms + 12, 10); ctx.fill();
-    // a thin glowing frame round the map
-    ctx.strokeStyle = `hsla(${(hue + 150) % 360},90%,${dark ? 68 : 42}%,.7)`; ctx.lineWidth = 1.5; ctx.stroke();
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (seen[y][x]) { ctx.fillStyle = map[y][x] ? `hsl(${hue},55%,${dark ? 42 : 48}%)` : (dark ? 'rgba(255,255,255,.1)' : 'rgba(20,30,90,.08)'); ctx.fillRect(ox + x * cs, oy + y * cs, cs + .5, cs + .5); }
+    if (M) {
+      const den = Math.min(window.devicePixelRatio || 1, 2), k = [W, den, pal, seenV].join();
+      if (k !== mk || mMap !== map) { mk = k; mMap = map; mX = Math.floor((ox - 8) * den) / den; mY = Math.floor((oy - 8) * den) / den; M.c.width = M.c.height = Math.ceil((ms + 17) * den) + 1; M.g.setTransform(den, 0, 0, den, -mX * den, -mY * den); mini(M.g, ox, oy, ms, cs, dark, hue); }
+      ctx.drawImage(M.c, mX, mY, M.c.width / den, M.c.height / den);
+    } else mini(ctx, ox, oy, ms, cs, dark, hue);
     if (seen[Math.floor(goal.y)][Math.floor(goal.x)]) { ctx.fillStyle = '#3ddc84'; ctx.beginPath(); ctx.arc(ox + goal.x * cs, oy + goal.y * cs, Math.max(2.5, cs * .45), 0, 7); ctx.fill(); }
     ctx.save(); ctx.translate(ox + px * cs, oy + py * cs); ctx.rotate(pa); ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.moveTo(5, 0); ctx.lineTo(-4, -3.5); ctx.lineTo(-4, 3.5); ctx.closePath(); ctx.fill(); ctx.restore();
     // the signal arrow at the top points at the portal
