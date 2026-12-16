@@ -462,6 +462,7 @@ def head(title, desc, path, extra=''):
 <link rel="stylesheet" href="/play/arcade.css?v={VER}">
 <script src="/play/i18n.js?v={VER}"></script>
 <script src="/zz-app.js?v=4" data-icon="4" data-sw="/sw.js" data-name="ZBZGames" defer></script>
+<script src="https://ai.zyeemzia.com/widget.js" defer></script>
 {extra}
 </head>'''
 
