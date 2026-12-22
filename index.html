@@ -664,12 +664,18 @@ small { font-size: max(12px, .85em); }
             bodyElement.classList.add('dark-mode');
         }
         if (mq && mq.addEventListener) mq.addEventListener('change', (e) => {
-            if (!readTheme()) bodyElement.classList.toggle('dark-mode', e.matches);
+            if (!readTheme()) { bodyElement.classList.toggle('dark-mode', e.matches); labelTheme(); }
         });
 
+        const labelTheme = () => {
+            const t = bodyElement.classList.contains('dark-mode') ? 'Switch to light theme' : 'Switch to dark theme';
+            themeBtn.setAttribute('aria-label', t); themeBtn.title = t;
+        };
+        labelTheme();
         themeBtn.addEventListener('click', () => {
             bodyElement.classList.toggle('dark-mode');
             writeTheme(bodyElement.classList.contains('dark-mode') ? 'dark' : 'light');
+            labelTheme();
         });
     </script>
     <script src="https://zyeemzia.com/transmit.js?v=3" defer></script>

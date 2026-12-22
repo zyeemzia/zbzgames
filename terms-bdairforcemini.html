@@ -250,30 +250,25 @@ button, input, select, textarea { font-family: inherit; }
     <script>
         const themeBtn = document.getElementById('themeToggle');
         const bodyElement = document.body;
-
-        /*
-         * localStorage is wrapped, because reading it can THROW rather than
-         * return null -- in private browsing, with site data blocked, or
-         * inside an embedded viewer. Unwrapped, that exception kills this
-         * whole script and the toggle stops working, which is worse than
-         * simply forgetting the theme. Remembering is a convenience; the page
-         * must read correctly without it.
-         */
-        const readTheme = () => {
-            try { return localStorage.getItem('matrixTheme'); } catch (e) { return null; }
+        // Storage can throw (private browsing, blocked site data): the button must still work.
+        const readTheme = () => { try { return localStorage.getItem('matrixTheme'); } catch (e) { return null; } };
+        const writeTheme = (v) => { try { localStorage.setItem('matrixTheme', v); } catch (e) {} };
+        const labelTheme = () => {
+            const t = bodyElement.classList.contains('dark-mode') ? 'Switch to light theme' : 'Switch to dark theme';
+            themeBtn.setAttribute('aria-label', t); themeBtn.title = t;
         };
-        const writeTheme = (v) => {
-            try { localStorage.setItem('matrixTheme', v); } catch (e) { /* not fatal */ }
-        };
-
-        // Check if the user selected dark mode on the main index.html page
-        if (readTheme() === 'dark') {
-            bodyElement.classList.add('dark-mode');
-        }
-
+        // A saved choice wins; with none, follow the device's light or dark setting.
+        const saved = readTheme();
+        const mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+        if (saved === 'dark' || (!saved && mq && mq.matches)) bodyElement.classList.add('dark-mode');
+        if (mq && mq.addEventListener) mq.addEventListener('change', (e) => {
+            if (!readTheme()) { bodyElement.classList.toggle('dark-mode', e.matches); labelTheme(); }
+        });
+        labelTheme();
         themeBtn.addEventListener('click', () => {
             bodyElement.classList.toggle('dark-mode');
             writeTheme(bodyElement.classList.contains('dark-mode') ? 'dark' : 'light');
+            labelTheme();
         });
     </script>
     <script src="https://zyeemzia.com/transmit.js?v=3" defer></script>
